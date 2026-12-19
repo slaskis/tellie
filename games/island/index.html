@@ -545,17 +545,27 @@ function addFollower(k,from){
   followers.push({k,o,pos,heading:P.heading,walk:Math.random()*6});
 }
 const trail=[];
-function trailPoint(dist){let d=0;for(let i=trail.length-1;i>0;i--){const a=trail[i],b=trail[i-1],seg=Math.hypot(a.x-b.x,a.z-b.z);if(d+seg>=dist){const k=(dist-d)/seg;return{x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k}}d+=seg}return null}
+// Point `dist` back along Pip's footprints, measured from where Pip is right now (so it glides, never hops).
+function trailPoint(dist){let d=0,ax=P.pos.x,az=P.pos.z;
+  for(let i=trail.length-1;i>=0;i--){const b=trail[i],seg=Math.hypot(ax-b.x,az-b.z);
+    if(seg>0&&d+seg>=dist){const k=(dist-d)/seg;return{x:ax+(b.x-ax)*k,z:az+(b.z-az)*k}}d+=seg;ax=b.x;az=b.z}
+  return trail.length?{x:ax,z:az}:null}
 function updateFollowers(dt,time){
   const l=trail[trail.length-1];if(!l||Math.hypot(l.x-P.pos.x,l.z-P.pos.z)>.25){trail.push({x:P.pos.x,z:P.pos.z});if(trail.length>400)trail.shift()}
-  const speed=(S.speed==='slow'?5:7.5)*1.25;
+  const top=(S.speed==='slow'?5:7.5)*1.2;
   followers.forEach((f,i)=>{
-    const tp=trailPoint(2.4*(i+1));let moving=false;
+    f.vx=f.vx||0;f.vz=f.vz||0;f.sp=f.sp||0;
+    const tp=trailPoint(2.4*(i+1));let wx=0,wz=0;
     if(tp){const dx=tp.x-f.pos.x,dz=tp.z-f.pos.z,d=Math.hypot(dx,dz);
-      if(d>.08){const st=Math.min(d,speed*dt*(d>4?1.6:1));f.pos.x+=dx/d*st;f.pos.z+=dz/d*st;moving=d>.3;
-        const want=Math.atan2(dx,dz);let df=want-f.heading;df=Math.atan2(Math.sin(df),Math.cos(df));f.heading+=df*Math.min(1,dt*8)}}
-    if(!moving){let df=Math.atan2(P.pos.x-f.pos.x,P.pos.z-f.pos.z)-f.heading;df=Math.atan2(Math.sin(df),Math.cos(df));f.heading+=df*Math.min(1,dt*3)}
-    f.walk+=dt*(moving?12:2);
+      // ease toward the spot: slow down when close, hurry when left far behind
+      const want=d<.12?0:Math.min(top*(d>4?1.6:1),(d-.12)*3.2);if(d>0){wx=dx/d*want;wz=dz/d*want}}
+    const k=Math.min(1,dt*6);f.vx+=(wx-f.vx)*k;f.vz+=(wz-f.vz)*k;
+    f.pos.x+=f.vx*dt;f.pos.z+=f.vz*dt;
+    const speed=Math.hypot(f.vx,f.vz);f.sp+=(speed-f.sp)*Math.min(1,dt*5);
+    const moving=f.sp>.9;
+    const face=moving?Math.atan2(f.vx,f.vz):Math.atan2(P.pos.x-f.pos.x,P.pos.z-f.pos.z);
+    let df=face-f.heading;df=Math.atan2(Math.sin(df),Math.cos(df));f.heading+=df*Math.min(1,dt*(moving?7:2.5));
+    f.walk+=dt*(moving?f.sp*1.6:2);
     const y=Math.max(H(f.pos.x,f.pos.z),0);
     const fa=f.o.userData.anim;if(fa)fa(f.walk,moving,dt,time);
     const bounce=fa?0:f.k==='kiki'?Math.abs(Math.sin(f.walk*.8))*(moving?.35:.06):(moving?Math.abs(Math.sin(f.walk))*.12:Math.sin(time*2+i)*.02);
@@ -684,7 +694,28 @@ const chest=addSpot('chest',PLACES.chest,'💎','#ffd43b',()=>openChest(),g=>{
   g.traverse(o=>{if(o.isMesh&&o.material!==hitMat)o.castShadow=true});g.userData.lid=lidPivot;
 });
 // tap target marker
-const tapRing=ringMesh('#ffffff');tapRing.visible=false;scene.add(tapRing);let tapT=0;
+// Tap marker: a soft glowing ring with a dot, draped over the ground like a projected decal (follows slopes).
+const tapTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(128,128,0,128,128,128);
+  gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.52,'rgba(255,255,255,0)');gr.addColorStop(.62,'rgba(255,255,255,.55)');
+  gr.addColorStop(.7,'rgba(255,255,255,1)');gr.addColorStop(.78,'rgba(255,255,255,.55)');gr.addColorStop(.92,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,256,256);
+  const dot=g.createRadialGradient(128,128,0,128,128,22);dot.addColorStop(0,'rgba(255,255,255,1)');dot.addColorStop(.6,'rgba(255,255,255,.9)');dot.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=dot;g.beginPath();g.arc(128,128,22,0,Math.PI*2);g.fill();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const tapGeo=new THREE.PlaneGeometry(1,1,20,20);tapGeo.rotateX(-Math.PI/2);
+const tapBase=Float32Array.from(tapGeo.attributes.position.array);
+const tapRing=new THREE.Mesh(tapGeo,new THREE.MeshBasicMaterial({map:tapTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+tapRing.renderOrder=3;tapRing.visible=false;scene.add(tapRing);let tapT=0,tapSize=2.6;
+function drapeTap(size){
+  const a=tapGeo.attributes.position,px=tapRing.position.x,pz=tapRing.position.z;
+  for(let i=0;i<a.count;i++){const lx=tapBase[i*3]*size,lz=tapBase[i*3+2]*size;a.setXYZ(i,lx,Math.max(H(px+lx,pz+lz),.02)+.05,lz)}
+  a.needsUpdate=true;tapGeo.computeBoundingSphere();
+}
+function showTap(p,spot,dragging){
+  tapRing.position.set(p.x,0,p.z);tapRing.visible=true;tapSize=spot?4.4:2.8;tapT=dragging?.25:0;
+  tapRing.material.color.set(spot?'#fff1a8':'#ffffff');drapeTap(tapSize*.7);
+}
 
 // ---------- treasure hunt state ----------
 let hunt=null;
@@ -858,9 +889,9 @@ onKidPress(e=>{
   ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
   if(shower){const hits=ray.intersectObjects(showerStars,true);const h=hits.find(x=>x.object.userData.star);if(h){catchStar(h.object.userData.star);return}}
   const hs=ray.intersectObjects(spots.filter(s=>s.active&&s.g.visible).map(s=>s.hit),false);
-  if(hs.length){const sp=hs[0].object.userData.spot;walkTo(sp.g.position.clone(),sp);return}
+  if(hs.length){const sp=hs[0].object.userData.spot;walkTo(sp.g.position.clone(),sp);dragId=e.pointerId;dragFrom=[e.clientX,e.clientY];return}
   const ht=ray.intersectObject(terrain,false);
-  if(ht.length){const p=ht[0].point;walkTo(p,null)}
+  if(ht.length){const p=ht[0].point;walkTo(p,null);dragId=e.pointerId;dragFrom=[e.clientX,e.clientY]}
 });
 // Inside (or into, or out of) the hedge maze Pip walks square by square along the paths:
 // to a nearby tap (up to 5 squares away along the paths) by the real path, otherwise the steering rule.
@@ -879,13 +910,24 @@ function mazeRoute(p){
   else{HM.pathTo(cur,ent).forEach(c=>pts.push(c2p(c)));pts.push(door,{x:p.x,z:p.z})}
   return pts;
 }
-function walkTo(p,spot){
+// Keep following the finger while it stays down: Pip heads to wherever it is now.
+let dragId=null,dragFrom=null,dragT=0;
+document.addEventListener('pointermove',e=>{
+  if(e.pointerId!==dragId||mg||P.busy||shower)return;
+  if(dragFrom&&Math.hypot(e.clientX-dragFrom[0],e.clientY-dragFrom[1])<25)return;   // a little wobble keeps the tap as it was
+  dragFrom=null;const now=performance.now();if(now-dragT<120)return;dragT=now;
+  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+  const ht=ray.intersectObject(terrain,false);if(ht.length)walkTo(ht[0].point,null,true);
+});
+for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(e.pointerId===dragId)dragId=null});
+function walkTo(p,spot,dragging){
   if(shower)return;
   P.route=null;
   if(HM.inside(p.x,p.z,.2)||HM.cellOf(P.pos.x,P.pos.z)){P.route=mazeRoute(p);P.target=null;P.action=spot;
-    tapRing.position.set(p.x,Math.max(H(p.x,p.z),0)+.15,p.z);tapRing.visible=true;tapRing.scale.setScalar(spot?1.4:.8);tapT=0;return}
+    const r=P.route;if(r.length>1){const c=r[0],n=r[1];if((c.x-P.pos.x)*(n.x-c.x)+(c.z-P.pos.z)*(n.z-c.z)<0)r.shift()}
+    showTap(p,spot,dragging);return}
   P.target=new V3(p.x,0,p.z);P.action=spot;
-  tapRing.position.set(p.x,Math.max(H(p.x,p.z),0)+.15,p.z);tapRing.visible=true;tapRing.scale.setScalar(spot?1.4:.8);tapT=0;
+  showTap(p,spot,dragging);
   if(spot&&P.pos.distanceTo(spot.g.position)<3.2){P.target=null;arrive(spot)}
 }
 function arrive(spot){P.action=null;if(spot.active&&!P.busy)spot.onArrive()}
@@ -937,7 +979,7 @@ function frame(now){
   water.position.y=Math.sin(time*.8)*.06;foam.material.opacity=.25+Math.sin(time*1.3)*.12;
   for(const s of spots){if(!s.g.visible)continue;s.icon.position.y=4.6+Math.sin(time*2.5+s.g.position.x)*.25;s.ring.material.opacity=.45+Math.sin(time*3)*.3;
     if(s.g.userData.spin)s.g.userData.spin.rotation.y+=dt;if(s.g.userData.cloth)s.g.userData.cloth.rotation.y=Math.sin(time*3)*.25;}
-  if(tapRing.visible){tapT+=dt;tapRing.material.opacity=Math.max(0,.9-tapT*1.2);if(tapT>.8)tapRing.visible=false}
+  if(tapRing.visible){tapT+=dt;const k=Math.min(1,tapT/.9);drapeTap(tapSize*(.7+.45*(1-(1-k)*(1-k))));tapRing.material.opacity=Math.max(0,1-k*k);if(tapT>.9)tapRing.visible=false}
   updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);
   if(!hedgeWon){const c=HM.cellOf(P.pos.x,P.pos.z);if(c&&c[0]===HM.goal[0]&&c[1]===HM.goal[1]){hedgeWon=true;sfx.good();addStars(3);burstAt(P.pos,18);banner('🌿 You found the way through the maze!');
     saveProg(p=>{const s=p.island=p.island||{};s.hedge=(s.hedge||0)+1})}}
