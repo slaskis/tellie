@@ -22,8 +22,9 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
 #jar svg{width:9vmin;height:9vmin}
 #jar.pop{animation:pop .5s ease-out}
 @keyframes pop{40%{transform:scale(1.15)}}
-#games{display:flex;flex-wrap:wrap;gap:4vmin;justify-content:center;align-items:center;max-width:1200px}
-.tile{width:min(34vmin,300px);aspect-ratio:1;border-radius:22%;overflow:hidden;border:0;padding:0;background:#ff8a3d;
+#games{display:grid;grid-template-columns:repeat(3,auto);gap:3.6vmin;justify-content:center;align-items:center}
+@media (orientation:portrait){#games{grid-template-columns:repeat(2,auto)}}
+.tile{width:min(31vmin,280px);aspect-ratio:1;border-radius:22%;overflow:hidden;border:0;padding:0;background:#ff8a3d;
   box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s}
 .tile img{width:100%;height:100%;display:block;pointer-events:none}
 .tile.down{transform:scale(.94)}
@@ -85,7 +86,10 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
 const GAMES=[
   {id:'pip',name:'Pip and the Lost Stars',icon:'games/pip/icon.png'},
   {id:'math',name:'Pip\'s Calculator',icon:'games/math/icon.png'},
-  {id:'typing',name:'Pip\'s Keyboard',icon:'games/typing/icon.png'}
+  {id:'typing',name:'Pip\'s Keyboard',icon:'games/typing/icon.png'},
+  {id:'bridge',name:'Counting Bridge',icon:'games/bridge/icon.png'},
+  {id:'memory',name:'Dragon Pairs',icon:'games/memory/icon.png'},
+  {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -125,6 +129,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListene
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PIP_LEVELS=['Morning Meadow','Sunset Hills','Starry Night'];
+const BRIDGE_LEVELS=[['count5','Count along to 5'],['count10','Count along to 10'],['num5','Number only to 5'],['num10','Number only to 10']];
 const MATH_LEVELS=[['count','Counting 1–5'],['add5','Adding to 5'],['sub5','Taking away from 5'],['add10','Adding to 10']];
 function report(){
   const pr=loadProg(),pip=pr.pip||{},math=pr.math||{},ty=pr.typing||{};
@@ -140,6 +145,11 @@ function report(){
   h+=`<div class="steps">${MATH_LEVELS.map((m,i)=>`<span class="${i<mathIdx?'on':''}${i===mathIdx?' now':''}">${m[1]}</span>`).join('')}</div>`;
   const bk=math.byKind||{};
   h+=`<p>${math.solved?`${math.solved} right answers (${bk.count||0} counting, ${bk.add||0} adding, ${bk.sub||0} taking away).`:'No answers yet.'}</p>`;
+  const br=pr.bridge||{},mem=pr.memory||{},mu=pr.music||{};
+  h+=`<h3>Counting Bridge</h3>`;
+  h+=`<p>${br.crossed?`Crossed ${br.crossed} river${br.crossed>1?'s':''}, biggest needed ${br.biggest} stones. Now: ${(BRIDGE_LEVELS.find(b=>b[0]===br.level)||['',''])[1]}.`:'Not played yet.'}</p>`;
+  h+=`<h3>Dragon Pairs</h3><p>${mem.boards?`Finished ${mem.boards} board${mem.boards>1?'s':''}, up to ${mem.maxCards} cards.`:'Not played yet.'}</p>`;
+  h+=`<h3>Pip's Music Cave</h3><p>${mu.notes||mu.best?`${mu.notes||0} notes played${mu.tunes?`, ${mu.tunes} tune${mu.tunes>1?'s':''} recorded`:''}${mu.best?`. Longest Follow Pip tune: ${mu.best} notes`:''}.`:'Not played yet.'}</p>`;
   h+=`<h3>Pip's Keyboard</h3><p>${found} of 26 letters found${found?':':'.'}</p>`;
   h+=`<div class="letters">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<span class="${letters[c]?'on':''}">${c}${letters[c]?`<i>${letters[c]}</i>`:''}</span>`).join('')}</div>`;
   h+=wordList.length?`<p>Words spelled:</p><div class="chips">${wordList.map(([w,n])=>`<span>${esc(w)}${n>1?' ×'+n:''}</span>`).join('')}</div>`:'<p>No words spelled yet.</p>';

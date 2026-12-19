@@ -18,6 +18,8 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
 - **Multi-finger tolerant.** Kids put down several fingers and palms. Treat a burst
   of touches as one action (debounce ~180 ms), ignore contacts wider than ~110 px
   and touches within a few percent of the screen edges.
+  Exception: the music cave passes `{chords:true}` to `onKidPress` so several
+  fingers play chords; palms and edges are still ignored.
 - **No failure that blocks play** for the youngest modes; any harder rules
   (hearts, timers) must be switchable off in the parent panel.
 - **Every touch gets feedback** (sparkle and soft sound), even when ignored.

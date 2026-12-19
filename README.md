@@ -14,6 +14,14 @@ Games:
 - **Pip's Keyboard** — find the letter (with a picture word), spell short words
   (plus your own, like the child's name), or free typing where every key talks.
   Works with a hardware keyboard too.
+- **Counting Bridge** — the sign says how many stones Pip needs to cross the river;
+  tap stones into the water while Pip counts. Count-along mode (dots and dotted
+  spots) grows into number-only mode up to 10, where you tap Pip when ready.
+- **Dragon Pairs** — memory with picture cards that say their name when turned.
+  Grows from 4 to 12 cards.
+- **Pip's Music Cave** — eight glowing crystals in a pentatonic scale, so any
+  chord sounds nice. Record and play back a tune, or "Follow Pip" (repeat a tune
+  that grows one note longer each time).
 
 ## Deploy
 

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<title>Dragon Pairs</title>
+<style>
+/* ---- kid kit (shared look, same in every game) ---- */
+:root{--ink:#1d2b36;--orange:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:linear-gradient(#18214a,#3f4b8c);color:#fff}
+#gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.35);z-index:5;display:grid;place-items:center}
+#gear svg{position:absolute;inset:0;width:100%;height:100%}
+.spark{position:fixed;pointer-events:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid rgba(255,255,255,.9);animation:spark .55s ease-out forwards;z-index:9}
+.spark.palm{border-color:rgba(150,150,170,.45)}
+@keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+.burst{position:fixed;pointer-events:none;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:9;animation:burst .8s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+.pip{width:100%;height:100%;overflow:visible}
+.hop{animation:hop .55s ease-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-35%) scale(1.05,.95)}}
+#panel{position:fixed;inset:0;background:rgba(20,40,60,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto;touch-action:pan-y;color:var(--ink)}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{margin:0 0 4px;font-size:26px}
+.card p{margin:0 0 12px;color:#4a5b68;font-size:15px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opts button{text-align:left;border:2px solid #d6e4ee;background:#f6fafd;border-radius:16px;padding:10px 14px;font:inherit;color:inherit;min-height:44px}
+.opts button b{display:block;font-size:16px}.opts button span{font-size:13px;color:#4a5b68}
+.opts button.on{border-color:var(--orange);background:#fff3ea}
+.card label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.card input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange);flex:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;background:#e7eef4;color:var(--ink)}
+.row button.main{background:var(--orange);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- memory game ---- */
+#jar{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);color:#2b4a5e;border-radius:30px;padding:8px 22px 8px 14px;font-size:30px;font-weight:800;height:64px}
+#jar svg{width:36px;height:36px;color:#ffd23f}
+main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:calc(max(14px,env(safe-area-inset-top)) + 84px) max(17vmin,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(17vmin,env(safe-area-inset-left))}
+#grid{display:grid;gap:2.4vmin}
+.mc{border:0;padding:0;background:none;perspective:900px;width:var(--cs);height:var(--cs)}
+.inner{position:relative;width:100%;height:100%;transition:transform .35s;transform-style:preserve-3d}
+.mc.up .inner{transform:rotateY(180deg)}
+.face,.back{position:absolute;inset:0;border-radius:14%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.back{background:linear-gradient(135deg,#2bb5a5,#1d8a7f);box-shadow:0 1vmin 0 rgba(0,0,0,.28),inset 0 0 0 .8vmin rgba(255,255,255,.22)}
+.back svg{width:42%;height:42%;opacity:.9;color:#ffd23f}
+.face{background:#fff;transform:rotateY(180deg);font-size:calc(var(--cs)*.56);line-height:1;box-shadow:0 1vmin 0 rgba(0,0,0,.28)}
+.mc.done .face{background:#d3f9d8;box-shadow:0 0 0 .8vmin #3bb273,0 1vmin 0 rgba(0,0,0,.28)}
+.mc.wig{animation:wig .55s}
+@keyframes wig{30%{transform:scale(1.1) rotate(-4deg)}65%{transform:scale(1.04) rotate(3deg)}}
+#pipbox{position:fixed;left:max(2vmin,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:15vmin;height:15vmin}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="currentColor" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="score">0</span></div>
+<main><div id="grid"></div></main>
+<div id="pipbox"><svg class="pip" id="pip" viewBox="-96 -132 170 140" aria-hidden="true">
+      <g transform="translate(-14 -86) rotate(-28)"><path d="M0 0 Q-10 -34 -34 -30 Q-26 -18 -30 -6 Q-16 -8 0 6Z" fill="#6fd6c8" stroke="#2bb5a5" stroke-width="3" stroke-linejoin="round"/></g>
+      <path d="M-26 -46 Q-66 -34 -84 -60 Q-70 -14 -20 -16Z" fill="#ff8a3d"/>
+      <g fill="#2bb5a5"><path d="M-84 -60 L-92 -76 L-74 -66Z"/><path d="M-44 -60 L-52 -76 L-34 -72Z"/><path d="M-34 -80 L-32 -98 L-20 -86Z"/><path d="M-44 -38 L-58 -48 L-42 -52Z"/></g>
+      <ellipse cx="-16" cy="-7" rx="17" ry="10" fill="#d9602a"/><ellipse cx="18" cy="-7" rx="17" ry="10" fill="#d9602a"/>
+      <ellipse cy="-48" rx="42" ry="42" fill="#ff8a3d"/><ellipse cx="10" cy="-38" rx="24" ry="26" fill="#ffd59a"/>
+      <path d="M-6 -50 Q10 -45 26 -50 M-6 -38 Q10 -33 26 -38 M-6 -26 Q10 -21 26 -26" stroke="#d9602a" stroke-opacity=".35" stroke-width="2.5" fill="none"/>
+      <ellipse cx="28" cy="-50" rx="9" ry="6" fill="#e8732f"/>
+      <ellipse cx="14" cy="-86" rx="32" ry="28" fill="#ff8a3d"/><ellipse cx="38" cy="-80" rx="20" ry="15" fill="#ff8a3d"/>
+      <g fill="#2bb5a5"><path d="M-2 -108 L2 -126 L10 -110Z"/><path d="M16 -112 L24 -128 L28 -110Z"/></g>
+      <ellipse cx="6" cy="-90" rx="9" ry="10" fill="#fff"/><ellipse cx="26" cy="-92" rx="9" ry="10" fill="#fff"/>
+      <ellipse cx="8.5" cy="-89" rx="4.5" ry="5.5" fill="#22313c"/><ellipse cx="28.5" cy="-91" rx="4.5" ry="5.5" fill="#22313c"/>
+      <circle cx="50" cy="-85" r="2.4" fill="#b8501f"/><ellipse cx="14" cy="-75" rx="6" ry="4" fill="#ff8fa0" opacity=".7"/>
+      <path d="M33 -74 Q40 -66 47 -74" stroke="#22313c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    </svg></div>
+<div id="gear" aria-label="Parent settings (hold)">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#2b4a5e"/>
+    <g fill="#2b4a5e"><rect x="28" y="12" width="8" height="9" rx="2"/><rect x="28" y="43" width="8" height="9" rx="2"/><rect x="12" y="28" width="9" height="8" rx="2"/><rect x="43" y="28" width="9" height="8" rx="2"/>
+    <rect x="28" y="12" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="43" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="12" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="43" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/></g>
+    <circle cx="32" cy="32" r="5" fill="#fff"/>
+    <circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>
+</div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <h2>Parent settings</h2>
+    <p>Each picture says its name when turned over, so pairs can be found by ear too.</p>
+    <div class="opts" id="sizes"></div>
+    <label><input type="checkbox" id="voice"> Read out loud</label>
+    <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ================= kid kit (same in every game) =================
+const panel=document.getElementById('panel');
+const STORE='tellie-memory';
+const S={size:'auto',autoIdx:0,voice:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
+
+let ac=null;
+function audio(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+}
+function tone(f,dur,type,vol,to,delay){
+  if(!ac)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+}
+const sfx={
+  pop(){tone(700+Math.random()*400,.06,'sine',.04)},
+  good(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.13,null,i*.08))},
+  soft(){tone(330,.25,'sine',.1,260)},
+  whoosh(){tone(600,.4,'sine',.07,1400)}
+};
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&/samantha|ava|allison|nicky/i.test(v.name))||vs.find(v=>/^en[-_]/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function say(text,queue){
+  if(!S.voice)return;
+  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-US';u.rate=.9;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+function sparkle(x,y,palm){const d=document.createElement('div');d.className='spark'+(palm?' palm':'');d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),600)}
+function burst(x,y,n){
+  for(let i=0;i<(n||12);i++){const a=i/(n||12)*Math.PI*2,r=90+Math.random()*80,d=document.createElement('div');d.className='burst';
+    d.innerHTML='<svg viewBox="0 0 100 100" style="width:100%;height:100%;color:'+(i%2?'#ffd23f':'#ff8fb1')+'"><use href="#star"/></svg>';
+    d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');
+    document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
+}
+// One action per burst of fingers; palms and edge-resting thumbs ignored.
+let lastAct=0;
+// opts.chords: every finger counts (music); opts.quiet: no pop sound.
+function onKidPress(handler,opts){
+  opts=opts||{};
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden||e.target.closest('#gear'))return;
+    e.preventDefault();audio();
+    const size=Math.max(e.width||0,e.height||0);
+    const edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
+    const palm=size>110||edge;
+    sparkle(e.clientX,e.clientY,palm);
+    if(palm)return;
+    if(!opts.quiet)sfx.pop();
+    const now=performance.now();if(!opts.chords){if(now-lastAct<180)return;lastAct=now}
+    handler(e);
+  },{passive:false});
+}
+for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
+// Parent gate: hold the gear 1.5 s.
+const gear=document.getElementById('gear'),ring=gear.querySelector('.ring');let gateRaf=null;
+gear.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+  const tick=()=>{const k=(performance.now()-t0)/1500;ring.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+    if(k>=1){stopGate();openPanel()}else gateRaf=requestAnimationFrame(tick)};gateRaf=requestAnimationFrame(tick)});
+function stopGate(){if(gateRaf)cancelAnimationFrame(gateRaf);gateRaf=null;ring.style.strokeDashoffset=188.5}
+for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListener(ev,stopGate);
+function openPanel(){try{speechSynthesis.cancel()}catch(e){}syncPanel();panel.hidden=false}
+document.getElementById('home').addEventListener('pointerup',()=>{try{speechSynthesis.cancel()}catch(e){}location.href='../../'});
+const pip=document.getElementById('pip');
+function hop(){pip.classList.remove('hop');void pip.getBoundingClientRect();pip.classList.add('hop')}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ================= memory game =================
+const SIZES=[{id:'auto',name:'Grow with me',desc:'Starts with 4 cards, adds more after every finished board, up to 12.'},
+  {id:'4',name:'4 cards',desc:'2 pairs.'},{id:'6',name:'6 cards',desc:'3 pairs.'},{id:'8',name:'8 cards',desc:'4 pairs.'},{id:'12',name:'12 cards',desc:'6 pairs.'}];
+const STEPS=[4,6,8,12];
+const PICS=[['🐶','dog'],['🐱','cat'],['🐸','frog'],['🦁','lion'],['🐷','pig'],['🐮','cow'],['🐵','monkey'],['🐧','penguin'],['🦊','fox'],['🐢','turtle'],
+  ['🐘','elephant'],['🦒','giraffe'],['🍎','apple'],['🍌','banana'],['🍓','strawberry'],['🚗','car'],['🚂','train'],['🌙','moon'],['🌈','rainbow'],['🦋','butterfly']];
+const NOTES=[523,587,659,784,880,1047];
+const grid=document.getElementById('grid'),main=document.querySelector('main');
+let deck=[],open=[],lock=false,found=0;
+const back='<svg viewBox="0 0 100 100"><use href="#star"/></svg>';
+const size=()=>S.size==='auto'?STEPS[Math.min(S.autoIdx,STEPS.length-1)]:+S.size;
+function layout(n){
+  const land=innerWidth>=innerHeight;
+  const [c,r]={4:[2,2],6:[3,2],8:[4,2],12:[4,3]}[n];
+  const cols=land?c:r,rows=land?r:c;
+  const cs=main.getBoundingClientRect(),st=getComputedStyle(main);
+  const w=cs.width-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight),h=cs.height-parseFloat(st.paddingTop)-parseFloat(st.paddingBottom);
+  const gap=Math.min(innerWidth,innerHeight)*.024;
+  const side=Math.floor(Math.min((w-gap*(cols-1))/cols,(h-gap*(rows-1))/rows,260));
+  grid.style.gridTemplateColumns=`repeat(${cols},${side}px)`;grid.style.setProperty('--cs',side+'px');
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newBoard(){
+  const n=size();open=[];lock=false;found=0;
+  const pics=shuffle(PICS.slice()).slice(0,n/2);
+  deck=shuffle(pics.flatMap((p,k)=>[{k,e:p[0],name:p[1]},{k,e:p[0],name:p[1]}]));
+  layout(n);
+  grid.innerHTML=deck.map((c,i)=>`<button class="mc" data-i="${i}" aria-label="card"><div class="inner"><div class="back">${back}</div><div class="face">${c.e}</div></div></button>`).join('');
+  say(n===4?'Find two that are the same!':'Find the pairs!');
+}
+const cardEl=i=>grid.children[i];
+function center(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function flip(i){
+  const c=deck[i];if(!c)return;
+  if(c.up){say(c.name);return}
+  if(lock)return;
+  c.up=true;cardEl(i).classList.add('up');tone(NOTES[c.k%NOTES.length],.25,'triangle',.1);say(c.name);
+  open.push(i);
+  if(open.length<2)return;
+  lock=true;const [a,b]=open;open=[];
+  if(deck[a].k===deck[b].k){
+    setTimeout(()=>{
+      for(const j of[a,b]){deck[j].done=true;const el=cardEl(j);el.classList.add('done','wig');burst(...center(el),8)}
+      sfx.good();addStars(1);found++;lock=false;
+      if(found===deck.length/2)win();
+    },550);
+  }else{
+    setTimeout(()=>{for(const j of[a,b]){deck[j].up=false;cardEl(j).classList.remove('up')}lock=false},1400);
+  }
+}
+async function win(){
+  lock=true;hop();say('You found them all!');
+  const n=deck.length;
+  saveProg(pr=>{const m=pr.memory=pr.memory||{boards:0};m.boards++;m.maxCards=Math.max(m.maxCards||0,n)});
+  await wait(900);[...grid.children].forEach((el,i)=>setTimeout(()=>burst(...center(el),6),i*90));
+  await wait(2200);
+  if(S.size==='auto'&&S.autoIdx<STEPS.length-1){S.autoIdx++;save()}
+  newBoard();
+}
+let primed=false;
+onKidPress(e=>{
+  if(!primed){primed=true;if(!deck.some(c=>c.up)){say(deck.length===4?'Find two that are the same!':'Find the pairs!');return}}
+  const el=e.target.closest('.mc');if(el)flip(+el.dataset.i);
+});
+addEventListener('resize',()=>layout(deck.length));
+
+// panel
+const sizesEl=document.getElementById('sizes');
+sizesEl.innerHTML=SIZES.map(m=>`<button data-m="${m.id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
+function syncPanel(){sizesEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.size));document.getElementById('voice').checked=S.voice}
+sizesEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.size=b.dataset.m;if(S.size==='auto')S.autoIdx=0;save();syncPanel()});
+document.getElementById('voice').addEventListener('change',e=>{S.voice=e.target.checked;save()});
+document.getElementById('close').addEventListener('click',()=>{panel.hidden=true;audio();newBoard()});
+
+document.getElementById('score').textContent=jar;
+newBoard();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

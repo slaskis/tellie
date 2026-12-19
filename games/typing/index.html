@@ -186,7 +186,9 @@ function burst(x,y,n){
     document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
 }
 let lastAct=0;
-function onKidPress(handler){
+// opts.chords: every finger counts (music); opts.quiet: no pop sound.
+function onKidPress(handler,opts){
+  opts=opts||{};
   document.addEventListener('pointerdown',e=>{
     if(!panel.hidden||e.target.closest('#gear'))return;
     e.preventDefault();audio();
@@ -195,8 +197,8 @@ function onKidPress(handler){
     const palm=size>110||edge;
     sparkle(e.clientX,e.clientY,palm);
     if(palm)return;
-    sfx.pop();
-    const now=performance.now();if(now-lastAct<180)return;lastAct=now;
+    if(!opts.quiet)sfx.pop();
+    const now=performance.now();if(!opts.chords){if(now-lastAct<180)return;lastAct=now}
     handler(e);
   },{passive:false});
 }
