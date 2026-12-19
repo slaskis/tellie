@@ -46,6 +46,8 @@ screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who fol
 along and cheer in every game. In any game, hold the button in the top-left corner
 to go back to the island.
 
+See [PROMPT.md](PROMPT.md) for a one-prompt description of the whole thing.
+
 ## Deploy
 
 1. Repo → Settings → Pages → Source: **GitHub Actions**.

@@ -26,7 +26,7 @@ jobs:
       - name: Build site
         run: |
           mkdir _site
-          rsync -a --exclude '.git*' --exclude '_site' --exclude 'README.md' --exclude 'CLAUDE.md' ./ _site/
+          rsync -a --exclude '.git*' --exclude '_site' --exclude 'README.md' --exclude 'CLAUDE.md' --exclude 'PROMPT.md' ./ _site/
           cd _site
           # Precache list: every file, with directories mapped to their trailing-slash URL.
           files=$(find . -type f ! -name sw.js | sed 's#^\./##' | sort | python3 -c '
