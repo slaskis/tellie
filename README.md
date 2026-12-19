@@ -34,6 +34,15 @@ The read-aloud voice works offline if an English voice is downloaded
 Updates arrive the next time the app is opened while online (sometimes on the
 second launch).
 
+## Progress
+
+Every game puts stars into one shared jar, shown on the home screen. Hold the gear
+on the home screen for the parent progress page: platformer level reached,
+calculator answers and level, letters found and words spelled, plus a reset button.
+The platformer remembers the highest level reached; the title screen offers
+"start" or "continue", and losing all hearts restarts the current level.
+Everything is stored on the iPad only.
+
 ## Parents
 
 Inside a game, hold the gear in the top-right corner for 1.5 seconds for settings

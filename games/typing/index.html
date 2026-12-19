@@ -146,6 +146,12 @@ const STORE='tellie-typing';
 const S={mode:'letters',hint:'slow',lower:false,voice:true,custom:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
 
 let ac=null;
 function audio(){
@@ -281,7 +287,7 @@ async function press(k){
   }
   if(busy||!/^[A-Z]$/.test(k))return;
   if(k===target){
-    clearHint();flash(k,'good',700);sfx.good();hop();score++;scoreEl.textContent=score;
+    clearHint();flash(k,'good',700);sfx.good();hop();score++;addStars(1);saveProg(pr=>{const t=pr.typing=pr.typing||{letters:{},words:{}};t.letters[k]=(t.letters[k]||0)+1});
     const r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};burst(r.left+r.width/2,r.top+r.height/2,10);
     if(S.mode==='letters'){
       busy=true;const w=ABC[k][1];
@@ -290,7 +296,7 @@ async function press(k){
     }else{
       pos++;misses=0;renderSlots();
       if(pos>=word.length){
-        busy=true;const w=word;say(`${w.toLowerCase()}! You spelled ${w.toLowerCase()}!`);
+        busy=true;const w=word;saveProg(pr=>{const t=pr.typing=pr.typing||{letters:{},words:{}};t.words[w]=(t.words[w]||0)+1});say(`${w.toLowerCase()}! You spelled ${w.toLowerCase()}!`);
         const s=document.getElementById('slots');if(s){const r2=s.getBoundingClientRect();burst(r2.left+r2.width/2,r2.top+r2.height/2,16)}
         await wait(2600);if(word!==w||S.mode!=='words')return;nextWord();
       }else{target=word[pos];say(`${target}.`);scheduleHint()}
@@ -302,7 +308,7 @@ async function press(k){
   }
 }
 function start(){
-  clearHint();buildKb();
+  scoreEl.textContent=jar;clearHint();buildKb();
   if(S.mode==='letters')nextLetter();else if(S.mode==='words')nextWord();else startFree();
 }
 

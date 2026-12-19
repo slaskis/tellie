@@ -69,6 +69,12 @@ document.addEventListener('touchmove',e=>{if(!panel.contains(e.target))e.prevent
 const S={mode:4,autoHop:true,showTouch:false,hearts:true,voice:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pip-settings')||'{}'))}catch(e){}
 function save(){try{localStorage.setItem('pip-settings',JSON.stringify(S))}catch(e){}}
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars}
 
 // ---------- sound & voice ----------
 let ac=null;
@@ -175,14 +181,21 @@ function advance(){
   else{story.t=0;const c=story.cards[story.i];if(!c.quiet)say(c.text)}
 }
 function levelCard(){
+  saveProg(pr=>{pr.pip=pr.pip||{};pr.pip.maxLevel=Math.max(pr.pip.maxLevel||0,run.level)});
   startLevel();
   const L=LEVELS[run.level];
   showCards([{pic:'level',text:`Level ${run.level+1}: ${L.name}`}],()=>{state='play';stateT=0});
 }
 function toTitle(){
   run=newRun();startLevel();
-  showCards([{pic:'title',text:'Tap anywhere to start',quiet:true}],()=>showCards(INTRO,levelCard));
+  const max=Math.min(LEVELS.length-1,(loadProg().pip||{}).maxLevel||0);
+  const card={pic:'title',text:'Tap anywhere to start',quiet:true,cont:max};
+  showCards([card],()=>{
+    if(max>0&&card.pick==='cont'){run.level=max;levelCard()}
+    else showCards(INTRO,levelCard);
+  });
 }
+const TITLE_BTN=()=>({y:VH-125,r:92,a:VW/2-210,b:VW/2+210});
 toTitle();
 
 function requestJump(){const n=performance.now();if(n-lastReq<180)return;lastReq=n;p.jb=.16}
@@ -217,7 +230,9 @@ cv.addEventListener('pointerdown',e=>{
   ripples.push({x,y,t:0,palm});
   if(palm){stats.palms++;return}
   sfx.pop();
-  if(state==='story'){advance();return}
+  if(state==='story'){const c=story&&story.cards[story.i];if(c&&c.cont>0){if(story.t<1.1)return;const B=TITLE_BTN();
+    if(Math.hypot(x-B.a,y-B.y)<B.r+40)c.pick='new';else if(Math.hypot(x-B.b,y-B.y)<B.r+40)c.pick='cont';else return}
+  advance();return}
   if(state==='play')onDown(x,y);
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
@@ -252,7 +267,7 @@ function update(dt){
   stateT+=dt;
   if(state==='dying'){
     p.spin+=dt*7;p.vy+=900*dt;p.y+=p.vy*dt*.3;
-    if(stateT>1.5)showCards([{pic:'over',text:'Oh no, Pip is all tired out! Let’s start again from the beginning.'}],()=>{run=newRun();levelCard()});
+    if(stateT>1.5)showCards([{pic:'over',text:'Oh no, Pip is all tired out! Let’s try this level again.'}],()=>{const lv=run.level;run=newRun();run.level=lv;levelCard()});
     return;
   }
   genTo(camX+VW+1200);
@@ -353,7 +368,7 @@ function update(dt){
 
   // stars
   for(const s of stars){if(s.got)continue;
-    if(Math.hypot(s.x-p.x,s.y-(p.y-50))<78){s.got=true;sfx.star();run.stars++;run.levelStars++;
+    if(Math.hypot(s.x-p.x,s.y-(p.y-50))<78){s.got=true;sfx.star();run.stars++;run.levelStars++;addStars(1);
       for(let i=0;i<14;i++){const a=i/14*Math.PI*2;parts.push({x:s.x,y:s.y,vx:Math.cos(a)*260,vy:Math.sin(a)*260,life:.6,max:.6,r:7,col:i%2?'#ffd23f':'#ff8fb1'})}}}
 
   // reached the lantern
@@ -371,7 +386,7 @@ function update(dt){
       const n=run.levelStars;
       showCards([{pic:'win',text:n?`Whoosh! ${n} star${n===1?'':'s'} float back up to Moon.`:'Whoosh! Pip sends a wish up to Moon.'}],()=>{
         run.level++;
-        if(run.level>=LEVELS.length)showCards(END,toTitle);else levelCard();
+        if(run.level>=LEVELS.length){saveProg(pr=>{pr.pip=pr.pip||{};pr.pip.finished=(pr.pip.finished||0)+1});showCards(END,toTitle)}else levelCard();
       });
     }
   }
@@ -405,7 +420,7 @@ function hitBox(b){
   b.bump=.2;sfx.bonk();
   if(b.hit)return;b.hit=true;
   if(b.kind==='feather'){items.push({x:b.x,y:b.y-40,ty:b.y-130,t:0,got:false});tone(660,.3,'triangle',.1,1320);return}
-  for(let i=0;i<3;i++){setTimeout(()=>{run.stars++;run.levelStars++;sfx.star();
+  for(let i=0;i<3;i++){setTimeout(()=>{run.stars++;run.levelStars++;addStars(1);sfx.star();
     for(let j=0;j<6;j++)parts.push({x:b.x,y:b.y-50,vx:(Math.random()-.5)*160,vy:-300-Math.random()*250,life:.7,max:.7,r:9,col:'#ffd23f'})},i*140)}
 }
 
@@ -561,7 +576,7 @@ function drawWorld(t){
     for(let i=0;i<3;i++)heart(58+i*52,70,20,i<run.hearts);
     if(run.wings){ctx.save();ctx.scale(.55,.55);drawFeather((58+3*52)/.55,68/.55,0);ctx.restore()}}
   else if(run.wings){ctx.save();ctx.scale(.55,.55);drawFeather(60/.55,68/.55,0);ctx.restore()}
-  ctx.font='700 30px ui-rounded,system-ui,sans-serif';const sc=String(run.stars),sw=ctx.measureText(sc).width,bw=sw+74,bx=VW/2-bw/2;
+  ctx.font='700 30px ui-rounded,system-ui,sans-serif';const sc=String(jar),sw=ctx.measureText(sc).width,bw=sw+74,bx=VW/2-bw/2;
   ctx.fillStyle='rgba(255,255,255,.6)';rr(bx,40,bw,56,28);ctx.fill();
   ctx.fillStyle='#ffd23f';ctx.strokeStyle='#f59f00';ctx.lineWidth=3;star(bx+30,68,17,0);ctx.fill();ctx.stroke();
   ctx.fillStyle='#2b4a5e';ctx.fillText(sc,bx+54,79);
@@ -599,10 +614,21 @@ function drawScene(card,t){
   const night=()=>{sky('#18214a','#3f4b8c')};
   switch(card.pic){
     case 'title':
-      night();skyDots(60,t,1);drawMoon(VW*.8,150,70,true);sceneHills('#34406e','#28335c');
+      night();skyDots(60,t,1);drawMoon(VW-150,170,58,true);sceneHills('#34406e','#28335c');
       drawPip(cx,hy(cx)+bob+8,{air:bob<-4,t,ground:false});
       ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 64px ui-rounded,system-ui,sans-serif';
       ctx.fillText('Pip and the',cx,150);ctx.fillStyle='#ffd23f';ctx.font='800 80px ui-rounded,system-ui,sans-serif';ctx.fillText('Lost Stars',cx,235);ctx.textAlign='left';
+      if(card.cont>0){
+        const B=TITLE_BTN(),pulse=story.t>1.1?Math.sin(t*4)*4:0;
+        const btn=(x,lv,two)=>{const L=LEVELS[lv];
+          const g=ctx.createLinearGradient(0,B.y-B.r,0,B.y+B.r);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);
+          ctx.fillStyle='rgba(0,0,0,.25)';ell(x,B.y+10,B.r+pulse,B.r+pulse);ctx.fillStyle=g;ell(x,B.y,B.r+pulse,B.r+pulse);
+          ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,B.y,B.r+pulse,0,Math.PI*2);ctx.stroke();
+          ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=4;
+          for(let k=0;k<(two?2:1);k++){const ox=two?(k?18:-18):6;ctx.beginPath();ctx.moveTo(x+ox+26,B.y-6);ctx.lineTo(x+ox-14,B.y-34);ctx.lineTo(x+ox-14,B.y+22);ctx.closePath();ctx.fill();ctx.stroke()}
+          ctx.font='800 34px ui-rounded,system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(String(lv+1),x,B.y+66);ctx.textAlign='left'};
+        btn(B.a,0,false);btn(B.b,card.cont,true);
+      }
       break;
     case 'wind':
       night();drawMoon(VW*.72,150,72,false);
@@ -657,7 +683,7 @@ function drawScene(card,t){
       ctx.font='700 30px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#ffd23f';ctx.fillText(`★ ${run.stars}`,cx+170,hy(cx+170)-40);
       break;
   }
-  textBox(card.text,story.t);
+  if(!(card.pic==='title'&&card.cont>0))textBox(card.text,story.t);
 }
 
 // ---------- frame ----------

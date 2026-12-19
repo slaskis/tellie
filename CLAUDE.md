@@ -40,5 +40,12 @@ sparkles, `onKidPress` multi-finger filter, gesture lockdown, gear parent gate).
 It is copied, not shared, so each game stays self-contained. When you fix
 something in the kit, fix it in every game.
 
+Progress shared across games lives in `localStorage['tellie-progress']`:
+`stars` (the jar every game adds to via `addStars(n)`), plus one object per game
+(`pip.maxLevel/finished`, `math.solved/byKind/level`, `typing.letters/words`).
+The picker shows the jar and, behind its own hold-the-gear gate, a progress page
+for parents. A new game should add stars to the jar and its milestones to that
+page. Per-game settings stay in each game's own key.
+
 On iOS speech only works after a touch, so the first touch in a game repeats the
 spoken instruction instead of acting.

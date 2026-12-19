@@ -131,6 +131,12 @@ const STORE='tellie-math';
 const S={mode:'auto',autoIdx:0,pressEq:true,voice:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
 
 let ac=null;
 function audio(){
@@ -247,7 +253,7 @@ async function check(){
   if(!typed||busy)return;busy=true;
   const p=prob;
   if(+typed===p.ans){
-    score++;streak++;scoreEl.textContent=score;sfx.good();hop();
+    score++;streak++;addStars(1);saveProg(pr=>{const m=pr.math=pr.math||{solved:0,byKind:{}};m.solved++;m.byKind[p.kind]=(m.byKind[p.kind]||0)+1;m.level=currentLevel()});sfx.good();hop();
     const a=document.getElementById('ans');a.classList.add('right');const r=a.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,14);
     say(p.kind==='count'?`Yes! ${p.ans} stars!`:p.kind==='add'?`Yes! ${p.a} plus ${p.b} is ${p.ans}!`:`Yes! ${p.a} take away ${p.b} is ${p.ans}!`);
     await wait(2600);if(prob!==p)return;
@@ -329,7 +335,7 @@ addEventListener('keydown',e=>{
 });
 
 function start(){
-  buildKeys();
+  scoreEl.textContent=jar;buildKeys();
   if(S.mode==='free'){prob=null;expr='';evaluated=false;freeShow();say('Free calculator!')}
   else newProblem();
 }

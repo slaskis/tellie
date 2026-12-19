@@ -12,23 +12,73 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Tellie</title>
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#1d2b36;--orange:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#fff;
-  display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vmin;
+  padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+#jar{display:flex;align-items:center;gap:1.6vmin;background:rgba(255,255,255,.14);border-radius:99px;padding:1.4vmin 4vmin 1.4vmin 2vmin;font-size:7vmin;font-weight:800;line-height:1}
+#jar svg{width:9vmin;height:9vmin}
+#jar.pop{animation:pop .5s ease-out}
+@keyframes pop{40%{transform:scale(1.15)}}
 #games{display:flex;flex-wrap:wrap;gap:4vmin;justify-content:center;align-items:center;max-width:1200px}
 .tile{width:min(34vmin,300px);aspect-ratio:1;border-radius:22%;overflow:hidden;border:0;padding:0;background:#ff8a3d;
-  box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s;cursor:pointer}
+  box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s}
 .tile img{width:100%;height:100%;display:block;pointer-events:none}
 .tile.down{transform:scale(.94)}
-.dots{position:fixed;inset:0;pointer-events:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.dots{position:fixed;inset:0;pointer-events:none;z-index:-1}
+#gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.3);z-index:5}
+#gear svg{position:absolute;inset:0;width:100%;height:100%}
+#panel{position:fixed;inset:0;background:rgba(20,40,60,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto;touch-action:pan-y;color:var(--ink)}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:24px;max-width:620px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{margin:0 0 2px;font-size:26px}
+.card h3{margin:18px 0 6px;font-size:17px}
+.card p{margin:0 0 6px;color:#4a5b68;font-size:15px}
+.big{font-size:40px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px}
+.big svg{width:40px;height:40px}
+.letters{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:6px 0}
+.letters span{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;background:#eef2f6;color:#9aa7b2;font-weight:800;font-size:15px;position:relative}
+.letters span.on{background:#ffd23f;color:var(--ink)}
+.letters span i{position:absolute;right:2px;bottom:0;font-size:9px;font-style:normal;font-weight:700;opacity:.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:#eef7f1;border-radius:99px;padding:4px 10px;font-size:14px;font-weight:700}
+.steps{display:flex;gap:6px;margin:6px 0}
+.steps span{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:#eef2f6;font-size:13px;font-weight:700;color:#9aa7b2}
+.steps span.on{background:#ffd9bf;color:var(--ink)}.steps span.now{background:var(--orange);color:#fff}
+.row{display:flex;gap:10px;margin-top:20px}
+.row button{flex:1;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;background:#e7eef4;color:var(--ink)}
+.row button.main{background:var(--orange);color:#fff}
+.row button.danger{background:#ffe3e3;color:#c92a2a}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="#ffd23f" stroke="rgba(0,0,0,.15)" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
 <svg class="dots" id="dots" width="100%" height="100%" aria-hidden="true"></svg>
+<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="total">0</span></div>
 <div id="games"></div>
+
+<div id="gear" aria-label="Parent progress (hold)">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#2b4a5e"/>
+    <g fill="#2b4a5e"><rect x="28" y="12" width="8" height="9" rx="2"/><rect x="28" y="43" width="8" height="9" rx="2"/><rect x="12" y="28" width="9" height="8" rx="2"/><rect x="43" y="28" width="9" height="8" rx="2"/>
+    <rect x="28" y="12" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="43" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="12" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="43" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/></g>
+    <circle cx="32" cy="32" r="5" fill="#fff"/>
+    <circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>
+</div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <h2>Progress</h2>
+    <p>Saved on this iPad.</p>
+    <div id="report"></div>
+    <div class="row"><button id="reset" class="danger">Reset progress</button><button id="close" class="main">Done</button></div>
+  </div>
+</div>
+
 <script>
 {
 // Add new games here. Each game lives in games/<id>/ with index.html and icon.png.
@@ -37,23 +87,71 @@ const GAMES=[
   {id:'math',name:'Pip\'s Calculator',icon:'games/math/icon.png'},
   {id:'typing',name:'Pip\'s Keyboard',icon:'games/typing/icon.png'}
 ];
-const box=document.getElementById('games');
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+const panel=document.getElementById('panel'),box=document.getElementById('games'),total=document.getElementById('total');
 box.innerHTML=GAMES.map(g=>`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`).join('');
+
+let shown=-1;
+function showJar(){
+  const n=loadProg().stars||0;total.textContent=n;
+  if(shown>=0&&n>shown){const j=document.getElementById('jar');j.classList.remove('pop');void j.offsetWidth;j.classList.add('pop')}
+  shown=n;
+}
+showJar();
 
 // Toddler-proof launching: one go per burst of fingers, palms ignored.
 let going=false;
 box.addEventListener('pointerdown',e=>{
-  const t=e.target.closest('.tile');if(!t||going)return;
+  const t=e.target.closest('.tile');if(!t||going||!panel.hidden)return;
   if(Math.max(e.width||0,e.height||0)>110)return;
   e.preventDefault();going=true;t.classList.add('down');
   setTimeout(()=>{location.href=`games/${t.dataset.id}/`},180);
 });
-addEventListener('pageshow',()=>{going=false;document.querySelectorAll('.tile').forEach(t=>t.classList.remove('down'))});
+addEventListener('pageshow',()=>{going=false;document.querySelectorAll('.tile').forEach(t=>t.classList.remove('down'));showJar()});
 for(const ev of['gesturestart','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault());
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
 
 const svg=document.getElementById('dots');
 svg.innerHTML=Array.from({length:50},(_,i)=>`<circle cx="${(i*733+97)%1000/10}%" cy="${(i*389+41)%1000/16}%" r="${i%5?1.5:3}" fill="#fff6c9" opacity="${.3+(i%4)*.15}"/>`).join('');
+
+// Parent gate: hold the gear 1.5 s for the progress page.
+const gear=document.getElementById('gear'),ring=gear.querySelector('.ring');let gateRaf=null;
+gear.addEventListener('pointerdown',e=>{e.preventDefault();const t0=performance.now();
+  const tick=()=>{const k=(performance.now()-t0)/1500;ring.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+    if(k>=1){stopGate();openPanel()}else gateRaf=requestAnimationFrame(tick)};gateRaf=requestAnimationFrame(tick)});
+function stopGate(){if(gateRaf)cancelAnimationFrame(gateRaf);gateRaf=null;ring.style.strokeDashoffset=188.5}
+for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListener(ev,stopGate);
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PIP_LEVELS=['Morning Meadow','Sunset Hills','Starry Night'];
+const MATH_LEVELS=[['count','Counting 1–5'],['add5','Adding to 5'],['sub5','Taking away from 5'],['add10','Adding to 10']];
+function report(){
+  const pr=loadProg(),pip=pr.pip||{},math=pr.math||{},ty=pr.typing||{};
+  const letters=ty.letters||{},words=ty.words||{};
+  const found=Object.keys(letters).length,wordList=Object.entries(words).sort((a,b)=>b[1]-a[1]);
+  const mathIdx=MATH_LEVELS.findIndex(m=>m[0]===math.level);
+  const pipMax=pip.maxLevel||0,started=pip.maxLevel!==undefined;
+  let h=`<div class="big"><svg viewBox="0 0 100 100"><use href="#star"/></svg>${pr.stars||0} stars in the jar</div>`;
+  h+=`<h3>Pip and the Lost Stars</h3>`;
+  h+=`<div class="steps">${PIP_LEVELS.map((n,i)=>`<span class="${started&&i<pipMax?'on':''}${started&&i===pipMax?' now':''}">${i+1}. ${n}</span>`).join('')}</div>`;
+  h+=`<p>${pip.finished?`Finished the whole story ${pip.finished} time${pip.finished>1?'s':''}.`:started?`Has reached level ${pipMax+1}.`:'Not started yet.'}</p>`;
+  h+=`<h3>Pip's Calculator</h3>`;
+  h+=`<div class="steps">${MATH_LEVELS.map((m,i)=>`<span class="${i<mathIdx?'on':''}${i===mathIdx?' now':''}">${m[1]}</span>`).join('')}</div>`;
+  const bk=math.byKind||{};
+  h+=`<p>${math.solved?`${math.solved} right answers (${bk.count||0} counting, ${bk.add||0} adding, ${bk.sub||0} taking away).`:'No answers yet.'}</p>`;
+  h+=`<h3>Pip's Keyboard</h3><p>${found} of 26 letters found${found?':':'.'}</p>`;
+  h+=`<div class="letters">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<span class="${letters[c]?'on':''}">${c}${letters[c]?`<i>${letters[c]}</i>`:''}</span>`).join('')}</div>`;
+  h+=wordList.length?`<p>Words spelled:</p><div class="chips">${wordList.map(([w,n])=>`<span>${esc(w)}${n>1?' ×'+n:''}</span>`).join('')}</div>`:'<p>No words spelled yet.</p>';
+  document.getElementById('report').innerHTML=h;
+}
+let armed=false;const resetBtn=document.getElementById('reset');
+function openPanel(){armed=false;resetBtn.textContent='Reset progress';report();panel.hidden=false}
+document.getElementById('close').addEventListener('click',()=>{panel.hidden=true;showJar()});
+resetBtn.addEventListener('click',()=>{
+  if(!armed){armed=true;resetBtn.textContent='Tap again to erase';setTimeout(()=>{armed=false;resetBtn.textContent='Reset progress'},3000);return}
+  try{localStorage.removeItem(PROG)}catch(e){}armed=false;resetBtn.textContent='Reset progress';report();showJar();
+});
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
