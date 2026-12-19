@@ -9,7 +9,7 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <title>Pip and the Lost Stars</title>
-<meta name="claude:search" content="Pip and the Lost Stars, a gentle side-scrolling platformer for iPad made for small kids who touch with several fingers at once. A round orange buddy crosses three levels (meadow, sunset, starry night) collecting stars for a sad Moon, bonking golden boxes, bouncing on grumpy purple critters and finding a feather that gives a double jump. Narrated story cards, three hearts, and four switchable control schemes behind a hold-to-open parent gear.">
+<meta name="claude:search" content="Pip and the Lost Stars, a gentle side-scrolling platformer for iPad made for small kids who touch with several fingers at once. A little orange dragon crosses three levels (meadow, sunset, starry night) collecting stars for a sad Moon, bonking golden boxes, bouncing on grumpy purple critters and finding a feather that gives a double jump. Narrated story cards, three hearts, and four switchable control schemes behind a hold-to-open parent gear.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#18214a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
 canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
@@ -113,7 +113,7 @@ const LEVELS=[
 const INTRO=[
   {pic:'wind',text:'One windy night, a big gust blew all of Moon’s stars down onto the hills.'},
   {pic:'sadmoon',text:'Without her stars, Moon felt too sad to shine.'},
-  {pic:'pip',text:'“Don’t worry, Moon!” said Pip. “I’ll bring your stars back!”'},
+  {pic:'pip',text:'“Don’t worry, Moon!” said Pip the little dragon. “I’ll bring your stars back!”'},
   {pic:'help',text:'Bonk the golden boxes. Bounce on the grumpy Grumplings to make them giggle. Some boxes hide a magic feather!'}
 ];
 const END=[
@@ -345,8 +345,8 @@ function update(dt){
     if(it.t>.9){const g=groundAt(it.x);if(g!==null)it.ty=g-95}
     it.y+=(it.ty-it.y)*Math.min(1,(it.t>.9?1.6:5)*dt);
     if(it.t>.3&&Math.hypot(it.x-p.x,it.y-(p.y-50))<90){
-      it.got=true;run.wings=true;sfx.wings();toast={text:'Wings! Jump again in the air!',t:0};
-      if(!run.toldWings){run.toldWings=true;say('Wings! Now Pip can jump again in the air!')}
+      it.got=true;run.wings=true;sfx.wings();toast={text:'Big wings! Jump again in the air!',t:0};
+      if(!run.toldWings){run.toldWings=true;say('Big wings! Now Pip can fly up again in the air!')}
       for(let i=0;i<14;i++){const a=i/14*Math.PI*2;parts.push({x:it.x,y:it.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,life:.6,max:.6,r:7,col:i%2?'#fff':'#a5d8ff'})}
     }
   }
@@ -431,28 +431,42 @@ function heart(x,y,s,full){ctx.beginPath();ctx.moveTo(x,y+s*.9);ctx.bezierCurveT
   ctx.fillStyle=full?'#ff4d6d':'rgba(255,255,255,.45)';ctx.fill();ctx.strokeStyle=full?'#c9184a':'rgba(43,74,94,.35)';ctx.lineWidth=3;ctx.stroke()}
 
 function drawPip(x,y,o){
+  // Pip the little dragon, drawn facing right; face=-1 mirrors it.
   ctx.save();ctx.translate(x,y);if(o.alpha!=null)ctx.globalAlpha=o.alpha;
-  if(o.spin){ctx.translate(0,-50);ctx.rotate(o.spin);ctx.translate(0,50)}
+  if(o.spin){ctx.translate(0,-55);ctx.rotate(o.spin);ctx.translate(0,55)}
   if(o.scale)ctx.scale(o.scale,o.scale);
   const sq=o.sq||0;ctx.scale(1+sq,1-sq);
-  const face=o.face||1,wk=o.wk||0,f=face*7,bl=o.blink?.12:1;
-  if(o.wings){const fl=Math.sin((o.t||0)*(o.air?18:4))*(o.air?.6:.15)+(o.flap||0)*.6;
-    ctx.fillStyle='#fff';ctx.strokeStyle='#a5d0f2';ctx.lineWidth=3;
-    for(const s of[-1,1]){ctx.save();ctx.translate(s*34,-70);ctx.rotate(s*(-.45-fl));ctx.beginPath();ctx.ellipse(s*20,0,28,13,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.ellipse(s*14,9,20,9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore()}}
-  if(o.ground){ctx.fillStyle='rgba(0,0,0,.12)';ell(0,2,44,8)}
-  ctx.fillStyle='#d9602a';ell(-20+wk,-8,19,11);ell(20-wk,-8,19,11);
-  ctx.fillStyle='#ff8a3d';ell(0,-54,46,50);
-  ctx.fillStyle='#ffb27a';ell(face*4,-40,28,24);
+  if(o.ground){ctx.fillStyle='rgba(0,0,0,.12)';ell(0,2,48,8)}
+  ctx.scale(o.face||1,1);
+  const wk=o.wk||0,bl=o.blink?.12:1,tri=(a,b,c,d,e,f)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineTo(e,f);ctx.closePath();ctx.fill()};
+  // wing (behind): tiny normally, big and flapping with the feather
+  const big=o.wings,s=big?1.7:1,fl=big?Math.sin((o.t||0)*(o.air?18:4))*(o.air?.5:.12)+(o.flap||0)*.6:Math.sin((o.t||0)*3)*.08;
+  ctx.save();ctx.translate(-14,-86);ctx.rotate(-.5-fl);ctx.fillStyle='#6fd6c8';ctx.strokeStyle='#2bb5a5';ctx.lineWidth=3;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-10*s,-34*s,-34*s,-30*s);ctx.quadraticCurveTo(-26*s,-18*s,-30*s,-6*s);ctx.quadraticCurveTo(-16*s,-8*s,0,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  // tail
+  ctx.fillStyle='#ff8a3d';ctx.beginPath();ctx.moveTo(-26,-46);ctx.quadraticCurveTo(-66,-34,-84,-60);ctx.quadraticCurveTo(-70,-14,-20,-16);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2bb5a5';tri(-84,-60,-92,-76,-74,-66);
+  // back spikes
+  tri(-44,-60,-52,-76,-34,-72);tri(-34,-80,-32,-98,-20,-86);tri(-44,-38,-58,-48,-42,-52);
+  // feet, body, belly
+  ctx.fillStyle='#d9602a';ell(-16+wk,-7,17,10);ell(18-wk,-7,17,10);
+  ctx.fillStyle='#ff8a3d';ell(0,-48,42,42);
+  ctx.fillStyle='#ffd59a';ell(10,-38,24,26);
+  ctx.strokeStyle='rgba(217,96,42,.35)';ctx.lineWidth=2.5;for(const yy of[-50,-38,-26]){ctx.beginPath();ctx.moveTo(-6,yy);ctx.quadraticCurveTo(10,yy+5,26,yy);ctx.stroke()}
+  ctx.fillStyle='#e8732f';ell(28,-50,9,6);
+  // head, snout, horns
+  ctx.fillStyle='#ff8a3d';ell(14,-86,32,28);ell(38,-80,20,15);
+  ctx.fillStyle='#2bb5a5';tri(-2,-108,2,-126,10,-110);tri(16,-112,24,-128,28,-110);
+  // eyes
   ctx.strokeStyle='#22313c';ctx.lineWidth=3.5;ctx.lineCap='round';
-  if(o.sleep){for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*15+f,-66,8,.15*Math.PI,.85*Math.PI);ctx.stroke()}}
-  else{ctx.fillStyle='#fff';ell(-15+f,-66,12,13*bl);ell(15+f,-66,12,13*bl);
-    ctx.fillStyle='#22313c';ell(-15+f*1.5,-65,6,7*bl);ell(15+f*1.5,-65,6,7*bl)}
-  ctx.fillStyle='rgba(255,90,120,.45)';ell(-29+f,-48,8,5);ell(29+f,-48,8,5);
+  if(o.sleep){for(const ex of[6,26]){ctx.beginPath();ctx.arc(ex,-91,7,.15*Math.PI,.85*Math.PI);ctx.stroke()}}
+  else{ctx.fillStyle='#fff';ell(6,-90,9,10*bl);ell(26,-92,9,10*bl);ctx.fillStyle='#22313c';ell(8.5,-89,4.5,5.5*bl);ell(28.5,-91,4.5,5.5*bl)}
+  ctx.fillStyle='#b8501f';ell(50,-85,2.4,2.4);
+  ctx.fillStyle='rgba(255,90,120,.45)';ell(14,-75,6,4);
   ctx.beginPath();
-  if(o.sleep)ctx.arc(f,-46,5,0,Math.PI);
-  else if(o.air)ctx.ellipse(f,-46,6,7,0,0,Math.PI*2);
-  else ctx.arc(f,-52,9,.2*Math.PI,.8*Math.PI);
+  if(o.sleep)ctx.arc(40,-74,4,0,Math.PI);
+  else if(o.air)ctx.ellipse(41,-72,4,5,0,0,Math.PI*2);
+  else{ctx.moveTo(33,-74);ctx.quadraticCurveTo(40,-66,47,-74)}
   ctx.stroke();ctx.restore();
 }
 function drawMoon(x,y,r,happy){

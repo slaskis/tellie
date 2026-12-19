@@ -5,8 +5,15 @@ required, one Home Screen app.
 
 Games:
 
-- **Pip and the Lost Stars** — a gentle side-scrolling platformer. Three levels,
-  narrated story, hearts, a feather that gives a double jump, four control schemes.
+- **Pip and the Lost Stars** — a gentle side-scrolling platformer starring Pip the
+  little dragon. Three levels, narrated story, hearts, a feather that gives a double
+  jump, four control schemes.
+- **Pip's Calculator** — counting and simple sums with stars, answered on a big
+  calculator keypad. Grows from counting to adding and taking away; also a free
+  calculator that reads every sum out loud.
+- **Pip's Keyboard** — find the letter (with a picture word), spell short words
+  (plus your own, like the child's name), or free typing where every key talks.
+  Works with a hardware keyboard too.
 
 ## Deploy
 

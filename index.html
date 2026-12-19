@@ -27,13 +27,15 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
 </style>
 </head>
 <body>
-<svg class="dots" id="dots" aria-hidden="true"></svg>
+<svg class="dots" id="dots" width="100%" height="100%" aria-hidden="true"></svg>
 <div id="games"></div>
 <script>
 {
-// Add new games here. Each game lives in games/<id>/index.html with an icon.
+// Add new games here. Each game lives in games/<id>/ with index.html and icon.png.
 const GAMES=[
-  {id:'pip',name:'Pip and the Lost Stars',icon:'icon-512.png'}
+  {id:'pip',name:'Pip and the Lost Stars',icon:'games/pip/icon.png'},
+  {id:'math',name:'Pip\'s Calculator',icon:'games/math/icon.png'},
+  {id:'typing',name:'Pip\'s Keyboard',icon:'games/typing/icon.png'}
 ];
 const box=document.getElementById('games');
 box.innerHTML=GAMES.map(g=>`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`).join('');

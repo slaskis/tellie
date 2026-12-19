@@ -7,7 +7,8 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
 
 - `index.html` — the game picker: big picture tiles, no text a child must read.
   New games are added to the `GAMES` array there.
-- `games/<id>/index.html` — one self-contained page per game (HTML, CSS, JS inline).
+- `games/<id>/index.html` + `icon.png` — one self-contained page per game (HTML, CSS, JS inline)
+  and its square picker tile.
 - `sw.js` — one service worker for everything. The deploy workflow fills in
   `VERSION` (commit SHA) and the precache file list; do not hand-edit those.
 - `.github/workflows/pages.yml` — deploys `main` to GitHub Pages.
@@ -28,4 +29,16 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
   `dblclick`, `touchmove`) so pinches and swipes never leave the game.
 - Keep gameplay clear of the bottom edge (Home indicator).
 - Works offline: no network requests, no CDN scripts, assets inline or in the repo.
-- Shared characters: Pip (round orange buddy) and Moon live across games.
+- Shared characters: Pip (a little orange dragon with teal spikes, horns and tiny
+  wings) and Moon live across games. Pip's SVG is identical in every DOM game;
+  the platformer draws the same shapes on canvas in `drawPip`.
+
+## Kid kit
+
+Every game page starts its script with the same "kid kit" block (audio, speech,
+sparkles, `onKidPress` multi-finger filter, gesture lockdown, gear parent gate).
+It is copied, not shared, so each game stays self-contained. When you fix
+something in the kit, fix it in every game.
+
+On iOS speech only works after a touch, so the first touch in a game repeats the
+spoken instruction instead of acting.
