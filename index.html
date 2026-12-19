@@ -101,7 +101,8 @@ const GAMES=[
   {id:'bridge',name:'Counting Bridge',icon:'games/bridge/icon.png'},
   {id:'memory',name:'Dragon Pairs',icon:'games/memory/icon.png'},
   {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'},
-  {id:'maze',name:'Pip\'s Maze Book',icon:'games/maze/icon.png'}
+  {id:'maze',name:'Pip\'s Maze Book',icon:'games/maze/icon.png'},
+  {id:'paint',name:'Pip\'s Paint',icon:'games/paint/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -184,6 +185,8 @@ function report(){
   h+=`<h3>Counting Bridge</h3>`;
   h+=`<p>${br.crossed?`Crossed ${br.crossed} river${br.crossed>1?'s':''}, biggest needed ${br.biggest} stones. Now: ${(BRIDGE_LEVELS.find(b=>b[0]===br.level)||['',''])[1]}.`:'Not played yet.'}</p>`;
   h+=`<h3>Dragon Pairs</h3><p>${mem.boards?`Finished ${mem.boards} board${mem.boards>1?'s':''}, up to ${mem.maxCards} cards.`:'Not played yet.'}</p>`;
+  const pt=pr.paint||{};
+  h+=`<h3>Pip's Paint</h3><p>${pt.saved?`${pt.saved} picture${pt.saved>1?'s':''} put on the fridge.`:'No pictures yet.'}</p>`;
   const mz=pr.maze||{};
   h+=`<h3>Pip's Maze Book</h3><p>${mz.solved?`Solved ${mz.solved} maze${mz.solved>1?'s':''}, biggest ${mz.biggest} squares.`:'Not played yet.'}${(pr.island||{}).hedge?` Walked through the island hedge maze ${(pr.island||{}).hedge}×.`:''}</p>`;
   h+=`<h3>Pip's Music Cave</h3><p>${mu.notes||mu.best?`${mu.notes||0} notes played${mu.tunes?`, ${mu.tunes} tune${mu.tunes>1?'s':''} recorded`:''}${mu.best?`. Longest Follow Pip tune: ${mu.best} notes`:''}.`:'Not played yet.'}</p>`;

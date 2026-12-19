@@ -27,6 +27,10 @@ Games:
   plus) and little stories (bee to flower, rocket to moon…). Draw a crayon line
   with a finger; walls stop it and going back erases it. Grows with the child.
   On the island it waits in the middle of a walk-in hedge maze.
+- **Pip's Paint** — real multitouch drawing: every finger draws its own line at the
+  same time. Marker, crayon, glitter, rainbow, stamps (Pip and met friends, stars,
+  hearts, flowers), paint bucket, eraser, undo. Colouring pages of Pip, the friends
+  and an island scene. Finished pictures go on the fridge (kept on the iPad).
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
   meadow and a snowy mountain. Tap anywhere and Pip walks there. Minigames: the
   crab's shells on the beach, hide-and-seek with animals in the jungle, a star
@@ -37,7 +41,7 @@ Games:
 
 Pip's Island is the way in. The other games are hidden on the island (Moon's
 lantern, the Counting Bridge, a picnic blanket of cards, a giant calculator,
-Kiki's letter tree, the Music Cave, and a maze book in the middle of a hedge maze); finding one opens it and adds it to the home
+Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel); finding one opens it and adds it to the home
 screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
 along and cheer in every game. In any game, hold the button in the top-left corner
 to go back to the island.
