@@ -73,5 +73,11 @@ follow Pip in a parade there and cheer in every game: the kit renders met friend
 into a `#friends` element and `hop()` makes them jump. The platformer draws them on
 canvas from the same `FRIENDS` SVGs.
 
+The island also has small extras that are not games: a sandcastle (north beach)
+and a beach ball (west beach) that give a star each, ambient sounds made in code
+(stream, waves, jungle birds; parent toggle "Island sounds"), and an idle hint
+(after ~10 s standing still, sparkles drift toward the nearest unfound game or
+unmet friend). Trees keep 8.5 units clear of every place in `PLACES`.
+
 On iOS speech only works after a touch, so the first touch in a game repeats the
 spoken instruction instead of acting.
