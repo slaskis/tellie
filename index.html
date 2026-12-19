@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tellie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#18214a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Tellie</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#fff;
+  display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+#games{display:flex;flex-wrap:wrap;gap:4vmin;justify-content:center;align-items:center;max-width:1200px}
+.tile{width:min(34vmin,300px);aspect-ratio:1;border-radius:22%;overflow:hidden;border:0;padding:0;background:#ff8a3d;
+  box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s;cursor:pointer}
+.tile img{width:100%;height:100%;display:block;pointer-events:none}
+.tile.down{transform:scale(.94)}
+.dots{position:fixed;inset:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="dots" id="dots" aria-hidden="true"></svg>
+<div id="games"></div>
+<script>
+{
+// Add new games here. Each game lives in games/<id>/index.html with an icon.
+const GAMES=[
+  {id:'pip',name:'Pip and the Lost Stars',icon:'icon-512.png'}
+];
+const box=document.getElementById('games');
+box.innerHTML=GAMES.map(g=>`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`).join('');
+
+// Toddler-proof launching: one go per burst of fingers, palms ignored.
+let going=false;
+box.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.tile');if(!t||going)return;
+  if(Math.max(e.width||0,e.height||0)>110)return;
+  e.preventDefault();going=true;t.classList.add('down');
+  setTimeout(()=>{location.href=`games/${t.dataset.id}/`},180);
+});
+addEventListener('pageshow',()=>{going=false;document.querySelectorAll('.tile').forEach(t=>t.classList.remove('down'))});
+for(const ev of['gesturestart','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault());
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+const svg=document.getElementById('dots');
+svg.innerHTML=Array.from({length:50},(_,i)=>`<circle cx="${(i*733+97)%1000/10}%" cy="${(i*389+41)%1000/16}%" r="${i%5?1.5:3}" fill="#fff6c9" opacity="${.3+(i%4)*.15}"/>`).join('');
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
