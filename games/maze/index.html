@@ -225,7 +225,7 @@ const PAPERS=[['#fffaf0','#2b2f3a'],['#eef7ff','#1c3d6e'],['#effaf3','#2b5d3a'],
 const CRAYONS=['#ff6b6b','#4dabf7','#51cf66','#9775fa','#ff922b','#f06595'];
 const N=1,E=2,S_=4,W=8,DIRS=[[0,-1,N,S_],[1,0,E,W],[0,1,S_,N],[-1,0,W,E]];
 const svg=$('maze'),NS='http://www.w3.org/2000/svg';
-let M=null,path=[],finger=null,target=null,busy=false,idle=0,acc=0,count=0,lastTheme=-1;
+let M=null,path=[],detour=0,finger=null,target=null,busy=false,idle=0,acc=0,count=0,lastTheme=-1;
 
 const lvl=()=>S.size==='auto'?S.autoIdx:+S.size;
 function shapeMask(shape,c,r){
@@ -284,14 +284,30 @@ function newMaze(){
   say(M.theme[2]);
 }
 const openDir=(x,y,dx,dy)=>{const dir=DIRS.find(d=>d[0]===dx&&d[1]===dy);const nx=x+dx,ny=y+dy;return!(M.cells[y][x]&dir[2])&&nx>=0&&ny>=0&&nx<M.c&&ny<M.r&&M.ok[ny][nx]};
+// First step of the real path from a to b, if b is at most maxD squares away along the paths.
+function nearStep(a,b,maxD){const k=c=>c[0]+','+c[1],prev={[k(a)]:null},q=[[a,0]];
+  while(q.length){const [c,d]=q.shift();if(c[0]===b[0]&&c[1]===b[1]){let s=c;while(prev[k(s)]&&!(prev[k(s)][0]===a[0]&&prev[k(s)][1]===a[1]))s=prev[k(s)];return s}
+    if(d>=maxD)continue;for(const [dx,dy] of DIRS)if(openDir(c[0],c[1],dx,dy)){const n=[c[0]+dx,c[1]+dy];if(!(k(n) in prev)){prev[k(n)]=c;q.push([n,d+1])}}}
+  return null}
 function grow(){
   const [x,y]=path[path.length-1],[tx,ty]=target;if(tx===x&&ty===y)return false;
+  // Finger just around a corner (up to 4 squares along the paths): follow the real path, cutting corners is fine.
+  const ns=nearStep([x,y],target,4);
+  if(ns){const back=path.findIndex(p=>p[0]===ns[0]&&p[1]===ns[1]);
+    if(back>=0){path=path.slice(0,back+1);tone(300,.05,'sine',.03)}else{path.push(ns);tone(500+(path.length%8)*40,.05,'triangle',.04)}
+    detour=0;drawLine();if(ns[0]===M.goal[0]&&ns[1]===M.goal[1])win();return true}
   const dx=Math.sign(tx-x),dy=Math.sign(ty-y),tries=Math.abs(tx-x)>=Math.abs(ty-y)?[[dx,0],[0,dy]]:[[0,dy],[dx,0]];
   for(const [sx,sy] of tries){if(!sx&&!sy)continue;if(openDir(x,y,sx,sy)){
     const nx=x+sx,ny=y+sy,back=path.findIndex(p=>p[0]===nx&&p[1]===ny);
     if(back>=0){path=path.slice(0,back+1);tone(300,.05,'sine',.03)}
     else{path.push([nx,ny]);tone(500+(path.length%8)*40,.05,'triangle',.04)}
-    drawLine();if(nx===M.goal[0]&&ny===M.goal[1])win();return true}}
+    detour=0;drawLine();if(nx===M.goal[0]&&ny===M.goal[1])win();return true}}
+  // No direct way: follow a bend in the corridor by itself (only forward, a few squares at most).
+  const prev=path[path.length-2],dist=(a,b)=>Math.abs(a-tx)+Math.abs(b-ty);
+  const fwd=DIRS.filter(([sx,sy])=>openDir(x,y,sx,sy)).map(([sx,sy])=>[x+sx,y+sy]).filter(c=>!prev||c[0]!==prev[0]||c[1]!==prev[1]);
+  if(fwd.length===1&&detour<3&&dist(...fwd[0])<=dist(x,y)+1&&!path.some(p=>p[0]===fwd[0][0]&&p[1]===fwd[0][1])){
+    detour++;path.push(fwd[0]);tone(500+(path.length%8)*40,.05,'triangle',.04);drawLine();
+    if(fwd[0][0]===M.goal[0]&&fwd[0][1]===M.goal[1])win();return true}
   return false;
 }
 async function win(){
@@ -320,7 +336,7 @@ let primed=false;
 onKidPress(e=>{
   if(!primed){primed=true;say(M.theme[2]);return}
   if(busy||finger!==null)return;
-  finger=e.pointerId;target=cellAt(e.clientX,e.clientY);idle=0;$('hintg').innerHTML='';
+  finger=e.pointerId;target=cellAt(e.clientX,e.clientY);idle=0;detour=0;$('hintg').innerHTML='';
 });
 document.addEventListener('pointermove',e=>{if(e.pointerId===finger&&!busy){target=cellAt(e.clientX,e.clientY);idle=0}});
 for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(e.pointerId===finger)finger=null});

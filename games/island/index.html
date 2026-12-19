@@ -322,7 +322,26 @@ const HM=(()=>{
     return!(c[0]===0&&c[1]===n-1&&oz>z0+n*cs&&ox>x0&&ox<x0+cs);
   }
   const centre=(cx,cy)=>[x0+(cx+.5)*cs,z0+(cy+.5)*cs];
-  return{n,cs,x0,z0,cells,goal,blocked,cellOf,centre,N,E,S_,W,inside:(x,z,m)=>x>x0-m&&x<x0+n*cs+m&&z>z0-m&&z<z0+n*cs+m};
+  const open=(c,dx,dy)=>{const nx=c[0]+dx,ny=c[1]+dy;return nx>=0&&ny>=0&&nx<n&&ny<n&&!(cells[c[1]][c[0]]&D.find(d=>d[0]===dx&&d[1]===dy)[2])};
+  const nbrs=c=>D.filter(([dx,dy])=>open(c,dx,dy)).map(([dx,dy])=>[c[0]+dx,c[1]+dy]);
+  const md=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+  // Kid-friendly steering: step to squares that get closer to the tap, follow bends of a corridor
+  // on its own, and stop at a fork or dead end (that choice is the puzzle).
+  function steer(from,to){
+    const out=[];let cur=from,prev=null,detour=0;
+    for(let i=0;i<40&&!same(cur,to);i++){
+      const opts=nbrs(cur).filter(c=>!same(c,prev)),closer=opts.filter(c=>md(c,to)<md(cur,to)).sort((a,b)=>md(a,to)-md(b,to));
+      let next=null;
+      if(closer.length)next=closer[0],detour=0;
+      else if(opts.length===1&&detour<4)next=opts[0],detour++;
+      if(!next)break;out.push(next);prev=cur;cur=next;
+    }
+    return out;
+  }
+  function pathTo(from,to){const prev={},q=[from],k=c=>c[0]+','+c[1];prev[k(from)]=null;
+    while(q.length){const c=q.shift();if(same(c,to))break;for(const m of nbrs(c))if(!(k(m) in prev)){prev[k(m)]=c;q.push(m)}}
+    const out=[];let c=to;while(c&&!same(c,from)){out.unshift(c);c=prev[k(c)]}return out}
+  return{n,cs,x0,z0,cells,goal,blocked,cellOf,centre,steer,pathTo,N,E,S_,W,inside:(x,z,m)=>x>x0-m&&x<x0+n*cs+m&&z>z0-m&&z<z0+n*cs+m};
 })();
 
 // ---------- special places ----------
@@ -425,7 +444,7 @@ function makePip(C){
   return{g,feet,wings,head,crown};
 }
 const pip3=makePip();pip3.g.scale.setScalar(1.35);scene.add(pip3.g);
-const P={pos:at(...PLACES.spawn),target:null,heading:Math.PI,walk:0,action:null,busy:false};
+const P={pos:at(...PLACES.spawn),target:null,route:null,heading:Math.PI,walk:0,action:null,busy:false};
 P.pos.y=H(P.pos.x,P.pos.z);pip3.g.position.copy(P.pos);pip3.g.rotation.y=P.heading;
 pip3.crown.visible=!!(loadProg().island||{}).crown;
 
@@ -791,8 +810,28 @@ onKidPress(e=>{
   const ht=ray.intersectObject(terrain,false);
   if(ht.length){const p=ht[0].point;walkTo(p,null)}
 });
+// Inside (or into, or out of) the hedge maze Pip walks square by square along the paths:
+// to a nearby tap (up to 5 squares away along the paths) by the real path, otherwise the steering rule.
+function mazeRoute(p){
+  const {n,cs,x0,z0}=HM,c2p=c=>{const [x,z]=HM.centre(...c);return{x,z}},ent=[0,n-1],door={x:x0+cs/2,z:z0+n*cs+1.6};
+  const pts=[];let cur=HM.cellOf(P.pos.x,P.pos.z);const tc=HM.cellOf(p.x,p.z);
+  if(!cur){
+    const W0=x0-2.5,E0=x0+n*cs+2.5,S0=z0+n*cs+2.5,N0=z0-2.5,px=P.pos.x,pz=P.pos.z;
+    if(pz<N0&&px<x0+n*cs/2)pts.push({x:W0,z:N0},{x:W0,z:S0});
+    else if(pz<N0)pts.push({x:E0,z:N0},{x:E0,z:S0});
+    else if(px<x0&&pz<S0)pts.push({x:W0,z:S0});
+    else if(px>x0+n*cs&&pz<S0)pts.push({x:E0,z:S0});
+    pts.push(door,c2p(ent));cur=ent;
+  }else pts.push(c2p(cur));
+  if(tc){const near=HM.pathTo(cur,tc);(near.length&&near.length<=5?near:HM.steer(cur,tc)).forEach(c=>pts.push(c2p(c)))}
+  else{HM.pathTo(cur,ent).forEach(c=>pts.push(c2p(c)));pts.push(door,{x:p.x,z:p.z})}
+  return pts;
+}
 function walkTo(p,spot){
   if(shower)return;
+  P.route=null;
+  if(HM.inside(p.x,p.z,.2)||HM.cellOf(P.pos.x,P.pos.z)){P.route=mazeRoute(p);P.target=null;P.action=spot;
+    tapRing.position.set(p.x,Math.max(H(p.x,p.z),0)+.15,p.z);tapRing.visible=true;tapRing.scale.setScalar(spot?1.4:.8);tapT=0;return}
   P.target=new V3(p.x,0,p.z);P.action=spot;
   tapRing.position.set(p.x,Math.max(H(p.x,p.z),0)+.15,p.z);tapRing.visible=true;tapRing.scale.setScalar(spot?1.4:.8);tapT=0;
   if(spot&&P.pos.distanceTo(spot.g.position)<3.2){P.target=null;arrive(spot)}
@@ -819,7 +858,13 @@ function frame(now){
   if(!panel.hidden){requestAnimationFrame(frame);return}
   // walk
   const speed=S.speed==='slow'?5:7.5;let moving=false;
-  if(P.target&&!P.busy){
+  if(P.route&&!P.busy){
+    const w=P.route[0];
+    if(!w){P.route=null;const sp=P.action;if(sp){if(P.pos.distanceTo(sp.g.position)<3.6)arrive(sp);else P.action=null}}
+    else{const dx=w.x-P.pos.x,dz=w.z-P.pos.z,d=Math.hypot(dx,dz);
+      if(d<.12)P.route.shift();
+      else{const st=Math.min(d,speed*dt);P.pos.x+=dx/d*st;P.pos.z+=dz/d*st;moving=true;const want=Math.atan2(dx,dz);let diff=want-P.heading;diff=Math.atan2(Math.sin(diff),Math.cos(diff));P.heading+=diff*Math.min(1,dt*12)}}
+  }else if(P.target&&!P.busy){
     const dx=P.target.x-P.pos.x,dz=P.target.z-P.pos.z,d=Math.hypot(dx,dz),stop=P.action?2.6:.15;
     if(d>stop){
       const st=Math.min(d-stop+.01,speed*dt),nx=P.pos.x+dx/d*st,nz=P.pos.z+dz/d*st;
