@@ -22,6 +22,11 @@ Games:
 - **Pip's Music Cave** — eight glowing crystals in a pentatonic scale, so any
   chord sounds nice. Record and play back a tune, or "Follow Pip" (repeat a tune
   that grows one note longer each time).
+- **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
+  meadow and a snowy mountain. Tap anywhere and Pip walks there. Minigames: the
+  crab's shells on the beach, hide-and-seek with animals in the jungle, a star
+  shower on the mountain top, and a treasure hunt with flags that ends with a
+  crown for Pip.
 
 ## Deploy
 
@@ -39,8 +44,9 @@ Games:
 The read-aloud voice works offline if an English voice is downloaded
 (Settings → Accessibility → Spoken Content → Voices).
 
-Updates arrive the next time the app is opened while online (sometimes on the
-second launch).
+Updates: when online, pages always load fresh; the home screen checks for a new
+version every time it opens and reloads itself when one arrives. To force it,
+hold the gear on the home screen and press **Update & reload**.
 
 ## Progress
 

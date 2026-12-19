@@ -312,7 +312,7 @@ $('close').addEventListener('click',()=>{panel.hidden=true;audio();newRiver()});
 
 $('score').textContent=jar;
 newRiver();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 </body>

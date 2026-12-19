@@ -255,7 +255,7 @@ document.getElementById('close').addEventListener('click',()=>{panel.hidden=true
 
 document.getElementById('score').textContent=jar;
 newBoard();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 </body>

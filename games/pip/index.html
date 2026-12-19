@@ -723,7 +723,7 @@ document.getElementById('home').addEventListener('click',()=>{try{speechSynthesi
 let last=performance.now();
 function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!paused)update(dt);draw(n/1000);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 </body>

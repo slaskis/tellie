@@ -22,9 +22,9 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
 #jar svg{width:9vmin;height:9vmin}
 #jar.pop{animation:pop .5s ease-out}
 @keyframes pop{40%{transform:scale(1.15)}}
-#games{display:grid;grid-template-columns:repeat(3,auto);gap:3.6vmin;justify-content:center;align-items:center}
-@media (orientation:portrait){#games{grid-template-columns:repeat(2,auto)}}
-.tile{width:min(31vmin,280px);aspect-ratio:1;border-radius:22%;overflow:hidden;border:0;padding:0;background:#ff8a3d;
+#games{display:grid;grid-template-columns:repeat(4,auto);gap:3.6vmin;justify-content:center;align-items:center}
+@media (orientation:portrait){#games{grid-template-columns:repeat(3,auto)}}
+.tile{width:min(27vmin,250px);aspect-ratio:1;border-radius:22%;overflow:hidden;border:0;padding:0;background:#ff8a3d;
   box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s}
 .tile img{width:100%;height:100%;display:block;pointer-events:none}
 .tile.down{transform:scale(.94)}
@@ -76,6 +76,9 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
     <h2>Progress</h2>
     <p>Saved on this iPad.</p>
     <div id="report"></div>
+    <h3>App</h3>
+    <p id="ver">Version: checking…</p>
+    <div class="row" style="margin-top:8px"><button id="update">Update &amp; reload</button></div>
     <div class="row"><button id="reset" class="danger">Reset progress</button><button id="close" class="main">Done</button></div>
   </div>
 </div>
@@ -89,7 +92,8 @@ const GAMES=[
   {id:'typing',name:'Pip\'s Keyboard',icon:'games/typing/icon.png'},
   {id:'bridge',name:'Counting Bridge',icon:'games/bridge/icon.png'},
   {id:'memory',name:'Dragon Pairs',icon:'games/memory/icon.png'},
-  {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'}
+  {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'},
+  {id:'island',name:'Pip\'s Island',icon:'games/island/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -150,20 +154,46 @@ function report(){
   h+=`<p>${br.crossed?`Crossed ${br.crossed} river${br.crossed>1?'s':''}, biggest needed ${br.biggest} stones. Now: ${(BRIDGE_LEVELS.find(b=>b[0]===br.level)||['',''])[1]}.`:'Not played yet.'}</p>`;
   h+=`<h3>Dragon Pairs</h3><p>${mem.boards?`Finished ${mem.boards} board${mem.boards>1?'s':''}, up to ${mem.maxCards} cards.`:'Not played yet.'}</p>`;
   h+=`<h3>Pip's Music Cave</h3><p>${mu.notes||mu.best?`${mu.notes||0} notes played${mu.tunes?`, ${mu.tunes} tune${mu.tunes>1?'s':''} recorded`:''}${mu.best?`. Longest Follow Pip tune: ${mu.best} notes`:''}.`:'Not played yet.'}</p>`;
+  const isl=pr.island||{},areas=Object.keys(isl.areas||{});
+  h+=`<h3>Pip's Island</h3><p>${areas.length?`Explored: ${areas.join(', ')}. Crab's shell game ${isl.shells||0}×, animals found ${isl.animals||0}, mountain top ${isl.summit||0}×, treasures ${isl.treasures||0}${isl.crown?' (Pip has the golden crown)':''}.`:'Not explored yet.'}</p>`;
   h+=`<h3>Pip's Keyboard</h3><p>${found} of 26 letters found${found?':':'.'}</p>`;
   h+=`<div class="letters">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<span class="${letters[c]?'on':''}">${c}${letters[c]?`<i>${letters[c]}</i>`:''}</span>`).join('')}</div>`;
   h+=wordList.length?`<p>Words spelled:</p><div class="chips">${wordList.map(([w,n])=>`<span>${esc(w)}${n>1?' ×'+n:''}</span>`).join('')}</div>`:'<p>No words spelled yet.</p>';
   document.getElementById('report').innerHTML=h;
 }
 let armed=false;const resetBtn=document.getElementById('reset');
-function openPanel(){armed=false;resetBtn.textContent='Reset progress';report();panel.hidden=false}
+function openPanel(){armed=false;resetBtn.textContent='Reset progress';report();showVersion();panel.hidden=false}
 document.getElementById('close').addEventListener('click',()=>{panel.hidden=true;showJar()});
 resetBtn.addEventListener('click',()=>{
   if(!armed){armed=true;resetBtn.textContent='Tap again to erase';setTimeout(()=>{armed=false;resetBtn.textContent='Reset progress'},3000);return}
   try{localStorage.removeItem(PROG)}catch(e){}armed=false;resetBtn.textContent='Reset progress';report();showJar();
 });
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Updates: sw.js is never HTTP-cached, the picker checks for a new version whenever it
+// opens or comes back to the front, and reloads itself once a new version takes over.
+let reg=null;
+if('serviceWorker' in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;r.update().catch(()=>{})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&panel.hidden&&!going)location.reload()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&reg)reg.update().catch(()=>{})});
+}
+async function showVersion(){
+  const el=document.getElementById('ver');
+  try{const keys=(await caches.keys()).filter(k=>k.startsWith('tellie-'));
+    el.textContent=keys.length?`Version: ${keys[keys.length-1].replace('tellie-','').slice(0,7)}${navigator.onLine?'':' (offline)'}`:'Version: not cached yet (keep the app open online for a moment)'}
+  catch(e){el.textContent='Version: unknown'}
+}
+document.getElementById('update').addEventListener('click',async()=>{
+  const b=document.getElementById('update');
+  if(!navigator.onLine){b.textContent='Needs internet';setTimeout(()=>b.textContent='Update & reload',2500);return}
+  b.textContent='Updating…';
+  try{
+    const r=await navigator.serviceWorker.getRegistration();if(r)await r.unregister();
+    await Promise.all((await caches.keys()).map(k=>caches.delete(k)));
+  }catch(e){}
+  location.reload();
+});
 }
 </script>
 </body>

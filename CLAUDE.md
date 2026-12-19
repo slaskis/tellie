@@ -11,6 +11,10 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
   and its square picker tile.
 - `sw.js` — one service worker for everything. The deploy workflow fills in
   `VERSION` (commit SHA) and the precache file list; do not hand-edit those.
+  Pages (navigations) are network-first with a 3 s timeout, everything else is
+  cache-first. Every page registers it with `updateViaCache:'none'`; the picker
+  checks for updates on open and on returning to the foreground, reloads when a
+  new version takes over, and its parent panel has "Update & reload".
 - `.github/workflows/pages.yml` — deploys `main` to GitHub Pages.
 
 ## Rules for every game
@@ -31,6 +35,8 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
   `dblclick`, `touchmove`) so pinches and swipes never leave the game.
 - Keep gameplay clear of the bottom edge (Home indicator).
 - Works offline: no network requests, no CDN scripts, assets inline or in the repo.
+  The one vendored library is three.js (`games/island/vendor/three.module.min.js`,
+  r170, MIT) for the 3D island; the island's script is a module that imports it.
 - Shared characters: Pip (a little orange dragon with teal spikes, horns and tiny
   wings) and Moon live across games. Pip's SVG is identical in every DOM game;
   the platformer draws the same shapes on canvas in `drawPip`.

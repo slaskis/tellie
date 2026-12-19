@@ -354,7 +354,7 @@ for(const id of['pressEq','voice'])document.getElementById(id).addEventListener(
 document.getElementById('close').addEventListener('click',()=>{panel.hidden=true;audio();start()});
 
 start();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 </body>

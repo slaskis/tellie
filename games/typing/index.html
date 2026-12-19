@@ -352,7 +352,7 @@ customEl.addEventListener('input',()=>{S.custom=customEl.value;save()});
 document.getElementById('close').addEventListener('click',()=>{customEl.blur();panel.hidden=true;audio();start()});
 
 start();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 </body>
