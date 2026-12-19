@@ -38,7 +38,8 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
   The one vendored library is three.js (`games/island/vendor/three.module.min.js`,
   r170, MIT) for the 3D island; the island's script is a module that imports it.
 - Shared characters: Pip (a little orange dragon with teal spikes, horns and tiny
-  wings) and Moon live across games. Pip's SVG is identical in every DOM game;
+  wings), Moon, and Pip's friends Tula (turtle, beach), Kiki (parrot, jungle),
+  Momo (snow bunny, mountain) and Fizz (blue dragon, meadow). Pip's SVG is identical in every DOM game;
   the platformer draws the same shapes on canvas in `drawPip`.
 
 ## Kid kit
@@ -54,6 +55,21 @@ Progress shared across games lives in `localStorage['tellie-progress']`:
 The picker shows the jar and, behind its own hold-the-gear gate, a progress page
 for parents. A new game should add stars to the jar and its milestones to that
 page. Per-game settings stay in each game's own key.
+
+## Island as the hub
+
+`games/island` is the way into everything. Each other game is hidden somewhere on
+the island (`HIDDEN` + `PLACES.g_<id>` there); walking to it the first time saves
+`progress.found[id]` and opens it. The picker always shows the island and shows
+other games once found (or already played), "?" tiles otherwise; the parent panel
+can unlock all. Launching from the island sets `sessionStorage['tellie-from']='island'`
+and the return position; the kit's hold-to-go-back button (top-left, 0.8 s)
+returns there, or to the picker. A new game needs a hidden place on the island.
+
+Friends are met on the island (`progress.island.friends`, value = time met), then
+follow Pip in a parade there and cheer in every game: the kit renders met friends
+into a `#friends` element and `hop()` makes them jump. The platformer draws them on
+canvas from the same `FRIENDS` SVGs.
 
 On iOS speech only works after a touch, so the first touch in a game repeats the
 spoken instruction instead of acting.

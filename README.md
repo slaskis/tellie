@@ -28,6 +28,15 @@ Games:
   shower on the mountain top, and a treasure hunt with flags that ends with a
   crown for Pip.
 
+## How it fits together
+
+Pip's Island is the way in. The other games are hidden on the island (Moon's
+lantern, the Counting Bridge, a picnic blanket of cards, a giant calculator,
+Kiki's letter tree, the Music Cave); finding one opens it and adds it to the home
+screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
+along and cheer in every game. In any game, hold the button in the top-left corner
+to go back to the island.
+
 ## Deploy
 
 1. Repo → Settings → Pages → Source: **GitHub Actions**.

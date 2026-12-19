@@ -28,6 +28,12 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
   box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s}
 .tile img{width:100%;height:100%;display:block;pointer-events:none}
 .tile.down{transform:scale(.94)}
+.tile.locked{opacity:.75}
+.tile.wig{animation:wig .45s}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#top{display:flex;align-items:center;gap:3vmin}
+#friends{display:flex;gap:1vmin;align-items:flex-end}
+.fr{width:9vmin;height:9vmin}.fr svg{width:100%;height:100%;overflow:visible}
 .dots{position:fixed;inset:0;pointer-events:none;z-index:-1}
 #gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.3);z-index:5}
 #gear svg{position:absolute;inset:0;width:100%;height:100%}
@@ -60,7 +66,7 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
   <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="#ffd23f" stroke="rgba(0,0,0,.15)" stroke-width="5" stroke-linejoin="round"/></symbol>
 </svg>
 <svg class="dots" id="dots" width="100%" height="100%" aria-hidden="true"></svg>
-<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="total">0</span></div>
+<div id="top"><div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="total">0</span></div><div id="friends"></div></div>
 <div id="games"></div>
 
 <div id="gear" aria-label="Parent progress (hold)">
@@ -78,7 +84,7 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
     <div id="report"></div>
     <h3>App</h3>
     <p id="ver">Version: checking…</p>
-    <div class="row" style="margin-top:8px"><button id="update">Update &amp; reload</button></div>
+    <div class="row" style="margin-top:8px"><button id="unlock">Unlock all games</button><button id="update">Update &amp; reload</button></div>
     <div class="row"><button id="reset" class="danger">Reset progress</button><button id="close" class="main">Done</button></div>
   </div>
 </div>
@@ -87,18 +93,45 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
 {
 // Add new games here. Each game lives in games/<id>/ with index.html and icon.png.
 const GAMES=[
+  {id:'island',name:'Pip\'s Island',icon:'games/island/icon.png',always:true},
   {id:'pip',name:'Pip and the Lost Stars',icon:'games/pip/icon.png'},
   {id:'math',name:'Pip\'s Calculator',icon:'games/math/icon.png'},
   {id:'typing',name:'Pip\'s Keyboard',icon:'games/typing/icon.png'},
   {id:'bridge',name:'Counting Bridge',icon:'games/bridge/icon.png'},
   {id:'memory',name:'Dragon Pairs',icon:'games/memory/icon.png'},
-  {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'},
-  {id:'island',name:'Pip\'s Island',icon:'games/island/icon.png'}
+  {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
 const panel=document.getElementById('panel'),box=document.getElementById('games'),total=document.getElementById('total');
-box.innerHTML=GAMES.map(g=>`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`).join('');
+// Friends Pip meets on the island. Once met, they cheer in every game (hop() makes them jump).
+const FRIENDS={
+  tula:{name:'Tula',vb:'-70 -96 156 106',svg:'<ellipse cx="-34" cy="-6" rx="14" ry="9" fill="#7bc96f"/><ellipse cx="28" cy="-6" rx="14" ry="9" fill="#7bc96f"/><circle cx="56" cy="-44" r="24" fill="#9be08a"/><ellipse cx="62" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="64" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="46" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="48" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="70" cy="-38" rx="5" ry="3" fill="#ff8fa0"/><path d="M50 -36 Q58 -30 66 -36" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-62 -14 Q-60 -82 0 -84 Q60 -82 62 -14Z" fill="#2fb48f"/><path d="M-62 -14 H62" stroke="#1f8a6c" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#7fe0c0" stroke-width="4"><path d="M-14 -66 L0 -74 L14 -66 L14 -50 L0 -42 L-14 -50Z"/><path d="M-14 -50 L-30 -42 L-30 -24 M14 -50 L30 -42 L30 -24 M-14 -66 L-32 -64 M14 -66 L32 -64"/></g><g transform="translate(54 -68)"><circle cx="-7" r="5" fill="#ff8fb1"/><circle cx="7" r="5" fill="#ff8fb1"/><circle cy="-7" r="5" fill="#ff8fb1"/><circle cy="7" r="5" fill="#ff8fb1"/><circle r="4" fill="#ffd43b"/></g>'},
+  kiki:{name:'Kiki',vb:'-58 -130 116 140',svg:'<path d="M-6 -4 V6 M10 -4 V6" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/><path d="M-26 -40 Q-40 0 -10 8 Q-30 -10 -26 -40Z" fill="#4dabf7"/><ellipse cx="2" cy="-48" rx="34" ry="44" fill="#ff5c8a"/><ellipse cx="8" cy="-36" rx="20" ry="26" fill="#ffd43b"/><path d="M-28 -60 Q-52 -30 -30 -6 Q-18 -30 -28 -60Z" fill="#4dabf7"/><path d="M-6 -88 Q-16 -116 -2 -122 Q0 -104 4 -92Z" fill="#ffd43b"/><path d="M4 -90 Q6 -122 20 -124 Q14 -104 12 -90Z" fill="#51cf66"/><path d="M-12 -84 Q-32 -104 -22 -114 Q-14 -96 -6 -88Z" fill="#4dabf7"/><ellipse cx="-4" cy="-66" rx="10" ry="11" fill="#fff"/><ellipse cx="18" cy="-68" rx="10" ry="11" fill="#fff"/><ellipse cx="-2" cy="-65" rx="5" ry="6" fill="#22313c"/><ellipse cx="20" cy="-67" rx="5" ry="6" fill="#22313c"/><path d="M30 -60 Q50 -58 44 -40 Q38 -50 28 -50Z" fill="#ff922b"/><ellipse cx="-12" cy="-52" rx="6" ry="4" fill="#ffd1dc"/>'},
+  momo:{name:'Momo',vb:'-56 -136 112 146',svg:'<ellipse cx="-14" cy="-96" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(-12 -14 -96)"/><ellipse cx="-14" cy="-96" rx="5" ry="24" fill="#ffc9d6" transform="rotate(-12 -14 -96)"/><ellipse cx="16" cy="-98" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(10 16 -98)"/><ellipse cx="16" cy="-98" rx="5" ry="24" fill="#ffc9d6" transform="rotate(10 16 -98)"/><ellipse cx="-18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><path d="M-40 -44 Q-44 -76 -20 -78 Q0 -90 20 -78 Q44 -76 40 -44 Q46 -14 22 -8 Q0 -2 -22 -8 Q-46 -14 -40 -44Z" fill="#f8f9fa" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="-10" cy="-56" rx="7" ry="8" fill="#22313c"/><ellipse cx="12" cy="-56" rx="7" ry="8" fill="#22313c"/><circle cx="-8" cy="-59" r="2.5" fill="#fff"/><circle cx="14" cy="-59" r="2.5" fill="#fff"/><ellipse cx="1" cy="-46" rx="5" ry="3.5" fill="#ff8fa0"/><path d="M-6 -40 Q1 -34 8 -40" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-24" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><ellipse cx="26" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><circle cx="-38" cy="-26" r="11" fill="#74c0fc"/><circle cx="38" cy="-26" r="11" fill="#74c0fc"/><polygon points="38,-58 42,-48 52,-47 44,-41 47,-31 38,-36 29,-31 32,-41 24,-47 34,-48" fill="#ffd43b"/>'},
+  fizz:{name:'Fizz',vb:'-74 -132 170 140',svg:'<g transform="scale(-1 1)"><g transform="translate(-14 -86) rotate(-28)"><path d="M0 0 Q-10 -34 -34 -30 Q-26 -18 -30 -6 Q-16 -8 0 6Z" fill="#d0bfff" stroke="#f06595" stroke-width="3" stroke-linejoin="round"/></g> <path d="M-26 -46 Q-66 -34 -84 -60 Q-70 -14 -20 -16Z" fill="#5c9dff"/> <g fill="#f06595"><path d="M-84 -60 L-92 -76 L-74 -66Z"/><path d="M-44 -60 L-52 -76 L-34 -72Z"/><path d="M-34 -80 L-32 -98 L-20 -86Z"/><path d="M-44 -38 L-58 -48 L-42 -52Z"/></g> <ellipse cx="-16" cy="-7" rx="17" ry="10" fill="#3b6fd1"/><ellipse cx="18" cy="-7" rx="17" ry="10" fill="#3b6fd1"/> <ellipse cy="-48" rx="42" ry="42" fill="#5c9dff"/><ellipse cx="10" cy="-38" rx="24" ry="26" fill="#dbeaff"/> <path d="M-6 -50 Q10 -45 26 -50 M-6 -38 Q10 -33 26 -38 M-6 -26 Q10 -21 26 -26" stroke="#3b6fd1" stroke-opacity=".35" stroke-width="2.5" fill="none"/> <ellipse cx="28" cy="-50" rx="9" ry="6" fill="#4a86e8"/> <ellipse cx="14" cy="-86" rx="32" ry="28" fill="#5c9dff"/><ellipse cx="38" cy="-80" rx="20" ry="15" fill="#5c9dff"/> <g fill="#f06595"><path d="M-2 -108 L2 -126 L10 -110Z"/><path d="M16 -112 L24 -128 L28 -110Z"/></g> <ellipse cx="6" cy="-90" rx="9" ry="10" fill="#fff"/><ellipse cx="26" cy="-92" rx="9" ry="10" fill="#fff"/> <ellipse cx="8.5" cy="-89" rx="4.5" ry="5.5" fill="#22313c"/><ellipse cx="28.5" cy="-91" rx="4.5" ry="5.5" fill="#22313c"/> <circle cx="50" cy="-85" r="2.4" fill="#2f5bb0"/><ellipse cx="14" cy="-75" rx="6" ry="4" fill="#ff8fa0" opacity=".7"/> <path d="M33 -74 Q40 -66 47 -74" stroke="#22313c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'}
+};
+function friendsMet(){const f=((loadProg().island||{}).friends)||{};return Object.keys(FRIENDS).filter(k=>f[k]).sort((a,b)=>f[a]-f[b])}
+const friendSVG=k=>`<svg viewBox="${FRIENDS[k].vb}" aria-hidden="true">${FRIENDS[k].svg}</svg>`;
+function renderFriends(){const el=document.getElementById('friends');if(el)el.innerHTML=friendsMet().map(k=>`<div class="fr" data-f="${k}">${friendSVG(k)}</div>`).join('')}
+function cheer(){document.querySelectorAll('#friends .fr').forEach((f,i)=>{f.classList.remove('hop');void f.offsetWidth;setTimeout(()=>f.classList.add('hop'),i*90)})}
+// A game shows once Pip has found it on the island (or it has been played before).
+function isFound(id,pr){
+  if((pr.found||{})[id])return true;
+  return{pip:pr.pip&&pr.pip.maxLevel!==undefined,math:pr.math&&pr.math.solved,typing:pr.typing&&Object.keys(pr.typing.letters||{}).length,
+    bridge:pr.bridge&&pr.bridge.crossed,memory:pr.memory&&pr.memory.boards,music:pr.music&&(pr.music.notes||pr.music.tunes)}[id]||false;
+}
+const mystery=`<svg viewBox="0 0 100 100" style="width:100%;height:100%"><rect width="100" height="100" fill="#2b3566"/><text x="50" y="68" text-anchor="middle" font-size="54" font-weight="800" fill="#ffd23f" font-family="ui-rounded,system-ui,sans-serif">?</text><circle cx="22" cy="24" r="3" fill="#fff6c9"/><circle cx="80" cy="30" r="2" fill="#fff6c9"/><circle cx="74" cy="80" r="2.5" fill="#fff6c9"/></svg>`;
+function renderTiles(){
+  const pr=loadProg();
+  box.innerHTML=GAMES.map(g=>g.always||isFound(g.id,pr)
+    ?`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`
+    :`<button class="tile locked" data-lock="1" aria-label="not found yet">${mystery}</button>`).join('');
+  renderFriends();
+}
+renderTiles();
+let voice=null;try{const pv=()=>{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^en[-_]/i.test(v.lang))||null};pv();speechSynthesis.addEventListener('voiceschanged',pv)}catch(e){}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=.92;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
 
 let shown=-1;
 function showJar(){
@@ -113,10 +146,13 @@ let going=false;
 box.addEventListener('pointerdown',e=>{
   const t=e.target.closest('.tile');if(!t||going||!panel.hidden)return;
   if(Math.max(e.width||0,e.height||0)>110)return;
-  e.preventDefault();going=true;t.classList.add('down');
+  e.preventDefault();
+  if(t.dataset.lock){t.classList.remove('wig');void t.offsetWidth;t.classList.add('wig');say('Find it on Pip’s island!');return}
+  going=true;t.classList.add('down');
+  try{sessionStorage.setItem('tellie-from','home')}catch(err){}
   setTimeout(()=>{location.href=`games/${t.dataset.id}/`},180);
 });
-addEventListener('pageshow',()=>{going=false;document.querySelectorAll('.tile').forEach(t=>t.classList.remove('down'));showJar()});
+addEventListener('pageshow',()=>{going=false;renderTiles();showJar()});
 for(const ev of['gesturestart','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
 
@@ -155,7 +191,8 @@ function report(){
   h+=`<h3>Dragon Pairs</h3><p>${mem.boards?`Finished ${mem.boards} board${mem.boards>1?'s':''}, up to ${mem.maxCards} cards.`:'Not played yet.'}</p>`;
   h+=`<h3>Pip's Music Cave</h3><p>${mu.notes||mu.best?`${mu.notes||0} notes played${mu.tunes?`, ${mu.tunes} tune${mu.tunes>1?'s':''} recorded`:''}${mu.best?`. Longest Follow Pip tune: ${mu.best} notes`:''}.`:'Not played yet.'}</p>`;
   const isl=pr.island||{},areas=Object.keys(isl.areas||{});
-  h+=`<h3>Pip's Island</h3><p>${areas.length?`Explored: ${areas.join(', ')}. Crab's shell game ${isl.shells||0}×, animals found ${isl.animals||0}, mountain top ${isl.summit||0}×, treasures ${isl.treasures||0}${isl.crown?' (Pip has the golden crown)':''}.`:'Not explored yet.'}</p>`;
+  const fm=friendsMet().map(k=>FRIENDS[k].name),fd=GAMES.filter(g=>!g.always&&(pr.found||{})[g.id]).map(g=>g.name);
+  h+=`<h3>Pip's Island</h3><p>Friends: ${fm.length?fm.join(', '):'none met yet'}. Games found on the island: ${fd.length?fd.join(', '):'none yet'}.</p><p>${areas.length?`Explored: ${areas.join(', ')}. Crab's shell game ${isl.shells||0}×, animals found ${isl.animals||0}, mountain top ${isl.summit||0}×, treasures ${isl.treasures||0}${isl.crown?' (Pip has the golden crown)':''}.`:'Not explored yet.'}</p>`;
   h+=`<h3>Pip's Keyboard</h3><p>${found} of 26 letters found${found?':':'.'}</p>`;
   h+=`<div class="letters">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<span class="${letters[c]?'on':''}">${c}${letters[c]?`<i>${letters[c]}</i>`:''}</span>`).join('')}</div>`;
   h+=wordList.length?`<p>Words spelled:</p><div class="chips">${wordList.map(([w,n])=>`<span>${esc(w)}${n>1?' ×'+n:''}</span>`).join('')}</div>`:'<p>No words spelled yet.</p>';
@@ -184,6 +221,10 @@ async function showVersion(){
     el.textContent=keys.length?`Version: ${keys[keys.length-1].replace('tellie-','').slice(0,7)}${navigator.onLine?'':' (offline)'}`:'Version: not cached yet (keep the app open online for a moment)'}
   catch(e){el.textContent='Version: unknown'}
 }
+document.getElementById('unlock').addEventListener('click',()=>{
+  try{const pr=loadProg();pr.found=pr.found||{};GAMES.forEach(g=>{if(!g.always&&!pr.found[g.id])pr.found[g.id]=Date.now()});localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}
+  renderTiles();document.getElementById('unlock').textContent='All unlocked';
+});
 document.getElementById('update').addEventListener('click',async()=>{
   const b=document.getElementById('update');
   if(!navigator.onLine){b.textContent='Needs internet';setTimeout(()=>b.textContent='Update & reload',2500);return}
