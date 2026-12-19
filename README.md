@@ -32,7 +32,9 @@ Games:
   hearts, flowers), paint bucket, eraser, undo. Colouring pages of Pip, the friends
   and an island scene. Finished pictures go on the fridge (kept on the iPad).
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
-  meadow and a snowy mountain. Tap anywhere and Pip walks there. Minigames: the
+  meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
+  log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,
+  or drag, and Pip walks there. Minigames: the
   crab's shells on the beach, hide-and-seek with animals in the jungle, a star
   shower on the mountain top, and a treasure hunt with flags that ends with a
   crown for Pip.
@@ -40,7 +42,7 @@ Games:
 ## How it fits together
 
 Pip's Island is the way in. The other games are hidden on the island (Moon's
-lantern, the Counting Bridge, a picnic blanket of cards, a giant calculator,
+lantern, the Counting Bridge's stepping stones over the stream, a picnic blanket of cards, a giant calculator,
 Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel); finding one opens it and adds it to the home
 screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
 along and cheer in every game. In any game, hold the button in the top-left corner

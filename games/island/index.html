@@ -246,7 +246,7 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 
 // ---------- terrain shape ----------
 const PEAK1=[26,-14],PEAK2=[38,6];
-function H(x,z){
+function Hbase(x,z){
   const r=Math.hypot(x,z);
   let h=4.5*(1-smooth(20,52,r))+1.0*(1-smooth(52,62,r))-2.5*smooth(60,75,r);
   const d1=(x-PEAK1[0])**2+(z-PEAK1[1])**2,d2=(x-PEAK2[0])**2+(z-PEAK2[1])**2;
@@ -254,8 +254,44 @@ function H(x,z){
   h+=(.35*Math.sin(x*.21)*Math.cos(z*.17)+.25*Math.sin(x*.07+z*.11))*(1-smooth(48,58,r));
   return h;
 }
-function zoneAt(x,z){const h=H(x,z);if(h<1.6)return 'beach';if(h>9)return 'mountain';if(x<-8)return 'jungle';return 'meadow'}
-const ZONES={beach:'🏖️ Beach',jungle:'🌿 Jungle',mountain:'⛰️ Mountain',meadow:'🌼 Meadow'};
+// ---------- the stream: from the mountain, through the meadow, to the sea ----------
+const STREAM=(()=>{
+  const K=[[31,0],[29,9],[26,18],[23,26],[22,34],[24,42],[27,50],[30,58],[33,68]],pts=[];
+  for(let i=0;i<K.length-1;i++){const p0=K[Math.max(0,i-1)],p1=K[i],p2=K[i+1],p3=K[Math.min(K.length-1,i+2)];
+    for(let t=0;t<1;t+=.1){const t2=t*t,t3=t2*t,c=j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3);pts.push([c(0),c(1)])}}
+  pts.push(K[K.length-1]);
+  const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),box=[Math.min(...xs)-5,Math.max(...xs)+5,Math.min(...zs)-5,Math.max(...zs)+5];
+  function near(x,z){
+    if(x<box[0]||x>box[1]||z<box[2]||z>box[3])return{d:99,i:0,t:0};
+    let best=1e9,bi=0,bt=0;
+    for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],dx=pts[i+1][0]-ax,dz=pts[i+1][1]-az,l2=dx*dx+dz*dz;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),ex=ax+dx*t-x,ez=az+dz*t-z,d=ex*ex+ez*ez;if(d<best){best=d;bi=i;bt=t}}
+    return{d:Math.sqrt(best),i:bi,t:bt};
+  }
+  function at(f){const want=f*L[L.length-1];let i=1;while(i<L.length-1&&L[i]<want)i++;
+    const k=(want-L[i-1])/(L[i]-L[i-1]),[ax,az]=pts[i-1],[bx,bz]=pts[i],l=Math.hypot(bx-ax,bz-az);
+    return{x:ax+(bx-ax)*k,z:az+(bz-az)*k,tx:(bx-ax)/l,tz:(bz-az)/l}}
+  // which bank a point is on (+1 / -1), as seen along the stream
+  function side(x,z){const n=near(x,z),[ax,az]=pts[n.i],[bx,bz]=pts[n.i+1];return Math.sign((bx-ax)*(z-az)-(bz-az)*(x-ax))||1}
+  return{pts,L,near,at,side};
+})();
+const WATER_DROP=.95;   // water surface sits this far below the old ground line
+function carve(x,z){const d=STREAM.near(x,z).d;return d>3.4?0:1.7*(1-smooth(1.1,3.4,d))}
+function H(x,z){return Hbase(x,z)-carve(x,z)}
+// the three ways over: a log up the mountain, stepping stones (the Counting Bridge game) and a footbridge near the beach
+const CROSS=[{f:.17,kind:'log'},{f:.46,kind:'stones'},{f:.72,kind:'bridge'}].map(c=>Object.assign(c,STREAM.at(c.f),{w:0}));
+CROSS.forEach(c=>c.w=Hbase(c.x,c.z)-WATER_DROP);
+const nearCross=(x,z,r)=>CROSS.find(c=>Math.hypot(x-c.x,z-c.z)<(r||2.7));
+// height Pip stands at: the ground, or the stones/log/bridge deck when on a crossing
+function groundY(x,z){let y=Math.max(H(x,z),.02);const c=nearCross(x,z,2.6);
+  if(c&&STREAM.near(x,z).d<2.4){const along=Math.abs((x-c.x)*-c.tz+(z-c.z)*c.tx);
+    y=Math.max(y,c.kind==='bridge'?c.w+.75+.55*Math.max(0,1-(along/2.4)**2):c.w+(c.kind==='log'?.5:.3))}
+  return y}
+// stepping into the water is blocked, except on a crossing
+function streamBlocked(ax,az,bx,bz){const nb=STREAM.near(bx,bz).d;if(nb>1.5||nearCross(bx,bz)||Hbase(bx,bz)<.2)return false;return nb<STREAM.near(ax,az).d}
+function zoneAt(x,z){if(STREAM.near(x,z).d<2.2&&H(x,z)>.2)return 'stream';const h=H(x,z);if(h<1.6)return 'beach';if(h>9)return 'mountain';if(x<-8)return 'jungle';return 'meadow'}
+const ZONES={stream:'🌊 Stream',beach:'🏖️ Beach',jungle:'🌿 Jungle',mountain:'⛰️ Mountain',meadow:'🌼 Meadow'};
 
 // ---------- renderer ----------
 const canvas=$('world');
@@ -278,10 +314,11 @@ const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShadin
   const SIZE=200,SEG=160,geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position,col=[],c=new THREE.Color();
   const sand=new THREE.Color('#f2d49b'),wet=new THREE.Color('#d9b77a'),grass=new THREE.Color('#6cc24a'),grass2=new THREE.Color('#86d462'),
-    jungle=new THREE.Color('#2f8f45'),rock=new THREE.Color('#9a8f86'),snow=new THREE.Color('#ffffff');
+    jungle=new THREE.Color('#2f8f45'),mud=new THREE.Color('#a8906a'),rock=new THREE.Color('#9a8f86'),snow=new THREE.Color('#ffffff');
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=pos.getZ(i),h=H(x,z);pos.setY(i,h);
     const n=(Math.sin(x*.9)*Math.cos(z*.7)+1)/2;
+    const sd=STREAM.near(x,z).d;
     if(h<.2)c.copy(wet);
     else if(h<1.4)c.copy(sand);
     else{
@@ -290,6 +327,7 @@ const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShadin
       c.lerp(sand,1-smooth(1.4,2.1,h));
       if(h>9)c.lerp(rock,smooth(9,13,h));
       if(h>25)c.lerp(snow,smooth(25,28,h));
+      if(sd<3.4)c.lerp(mud,1-smooth(1.4,3.4,sd));
     }
     col.push(c.r,c.g,c.b);
   }
@@ -298,6 +336,28 @@ const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShadin
 }
 const water=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.MeshLambertMaterial({color:'#3fa9f5',transparent:true,opacity:.78}));
 water.rotation.x=-Math.PI/2;scene.add(water);
+const streamTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');g.fillStyle='#5fb8f5';g.fillRect(0,0,64,256);
+  for(let i=0;i<26;i++){g.strokeStyle=`rgba(255,255,255,${.18+Math.random()*.3})`;g.lineWidth=2+Math.random()*3;const x=Math.random()*64,y=Math.random()*256;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*6,y+14+Math.random()*24);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t})();
+{
+  const P2=STREAM.pts.slice(0,STREAM.pts.findIndex(q=>Hbase(q[0],q[1])<-.1)+1||undefined),pos=[],uv=[],idx=[];let v=0;   // stops at the shoreline
+  for(let i=0;i<P2.length;i++){const a=P2[Math.max(0,i-1)],b=P2[Math.min(P2.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;
+    const y=Math.max(Hbase(P2[i][0],P2[i][1])-WATER_DROP,.04);
+    for(const s2 of[-1,1]){pos.push(P2[i][0]+nx*1.55*s2,y,P2[i][1]+nz*1.55*s2);uv.push(s2<0?0:1,STREAM.L[i]/4)}
+    if(i){idx.push(v-2,v-1,v,v-1,v+1,v)}v+=2}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:streamTex,transparent:true,opacity:.9,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);
+}
+{
+  const wood=new THREE.MeshLambertMaterial({color:'#a0703d',flatShading:true}),dark=new THREE.MeshLambertMaterial({color:'#7a4f2b',flatShading:true});
+  for(const c of CROSS){const nx=-c.tz,nz=c.tx,rot=Math.atan2(nx,nz);
+    if(c.kind==='log'){const log=new THREE.Mesh(new THREE.CylinderGeometry(.38,.42,6.2,10),wood);log.rotation.set(Math.PI/2,0,0);const g=new THREE.Group();g.add(log);g.position.set(c.x,c.w+.15,c.z);g.rotation.y=rot;log.castShadow=true;scene.add(g)}
+    if(c.kind==='bridge'){const g=new THREE.Group();g.position.set(c.x,0,c.z);g.rotation.y=rot;scene.add(g);
+      for(let i=0;i<=10;i++){const t=(i/10-.5)*5.6,y=c.w+.62+.55*Math.max(0,1-(t/2.8)**2);const pl=new THREE.Mesh(new THREE.BoxGeometry(2,.14,.5),i%2?wood:dark);pl.position.set(0,y,t);pl.castShadow=true;g.add(pl)
+        if(i%2===0)for(const sx of[-1,1]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.8,5),dark);post.position.set(sx*.95,y+.4,t);g.add(post)}}
+      for(const sx of[-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,5.8),wood);rail.position.set(sx*.95,c.w+1.35+.3,0);g.add(rail)}}
+  }
+}
 const foam=new THREE.Mesh(new THREE.RingGeometry(57.5,60.5,96),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35}));
 foam.rotation.x=-Math.PI/2;foam.position.y=.05;scene.add(foam);
 
@@ -346,7 +406,7 @@ const HM=(()=>{
 
 // ---------- special places ----------
 const at=(x,z,dy)=>new V3(x,H(x,z)+(dy||0),z);
-const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[26,47],g_memory:[12,26],g_music:[18,4],g_typing:[-30,-24],g_math:[-4,2],g_paint:[10,14],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
+const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[18,4],g_typing:[-30,-24],g_math:[-4,2],g_paint:[10,14],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
   flag0:[34,40],flag1:[-40,12],flag2:[40,-20]};
 const CLEAR=Object.values(PLACES);
 const nearPlace=(x,z,r)=>CLEAR.some(([px,pz])=>Math.hypot(x-px,z-pz)<r);
@@ -361,7 +421,7 @@ function instanced(geo,mat,list,shadow,occlude){
   if(occlude)occ.push({m,list,cur:new Float32Array(list.length).fill(1)});
   return m;
 }
-function scatter(n,test,tries){const out=[];for(let k=0;k<(tries||n*30)&&out.length<n;k++){const x=rng()*170-85,z=rng()*170-85,h=H(x,z);if(test(x,z,h)&&!nearPlace(x,z,6)&&!HM.inside(x,z,3))out.push({x,z,h})}return out}
+function scatter(n,test,tries){const out=[];for(let k=0;k<(tries||n*30)&&out.length<n;k++){const x=rng()*170-85,z=rng()*170-85,h=H(x,z);if(test(x,z,h)&&!nearPlace(x,z,6)&&!HM.inside(x,z,3)&&STREAM.near(x,z).d>3.6)out.push({x,z,h})}return out}
 {
   const palms=scatter(46,(x,z,h)=>h>.35&&h<1.5&&Math.hypot(x,z)>46);
   const tilt=palms.map(p=>({x:p.x,y:p.h,z:p.z,rz:(rng()-.5)*.35,rx:(rng()-.5)*.35,ry:rng()*6,s:.9+rng()*.4}));
@@ -566,7 +626,7 @@ function updateFollowers(dt,time){
     const face=moving?Math.atan2(f.vx,f.vz):Math.atan2(P.pos.x-f.pos.x,P.pos.z-f.pos.z);
     let df=face-f.heading;df=Math.atan2(Math.sin(df),Math.cos(df));f.heading+=df*Math.min(1,dt*(moving?7:2.5));
     f.walk+=dt*(moving?f.sp*1.6:2);
-    const y=Math.max(H(f.pos.x,f.pos.z),0);
+    const y=groundY(f.pos.x,f.pos.z);
     const fa=f.o.userData.anim;if(fa)fa(f.walk,moving,dt,time);
     const bounce=fa?0:f.k==='kiki'?Math.abs(Math.sin(f.walk*.8))*(moving?.35:.06):(moving?Math.abs(Math.sin(f.walk))*.12:Math.sin(time*2+i)*.02);
     f.o.position.set(f.pos.x,y+bounce,f.pos.z);f.o.rotation.y=f.heading;
@@ -632,8 +692,10 @@ function imageSprite(url){
 const box=(g,w,h,d,c,p,r,em)=>part(g,new THREE.BoxGeometry(w,h,d),em?new THREE.MeshLambertMaterial({color:c,emissive:em}):lam(c),p,null,r);
 const HIDDEN={
   pip:{name:'Pip and the Lost Stars',say:'Moon’s lantern',build:g=>{part(g,new THREE.CylinderGeometry(.12,.15,3.4,6),lam('#7a5236'),[1.6,1.7,0]);box(g,1,1.2,1,'#fff1b8',[1.6,3.8,0],null,'#806020');part(g,new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#ffd43b',emissive:'#806000'}),[1.6,3.8,.55])}},
-  bridge:{name:'the Counting Bridge',say:'the Counting Bridge',build:g=>{for(let i=0;i<7;i++){const a=(i/6-.5)*Math.PI*.7;box(g,.5,.15,1.6,'#b07a4a',[Math.sin(a)*2.4,Math.cos(a)*1.2-.3+.4,0],[0,0,-a])}
-    for(const z of[-.8,.8])for(let i=0;i<5;i++){const a=(i/4-.5)*Math.PI*.7;part(g,new THREE.CylinderGeometry(.06,.06,.8,5),lam('#7a4f2b'),[Math.sin(a)*2.4,Math.cos(a)*1.2+.5,z])}}},
+  bridge:{name:'the Counting Bridge',say:'the stepping stones',build:g=>{const c=CROSS[1],nx=-c.tz,nz=c.tx;
+    for(const k of[-1.6,-.55,.55,1.6])part(g,new THREE.CylinderGeometry(.62,.7,.42,10),lam('#9aa5b4'),[nx*k+(k%2?.15:-.15)*c.tx,c.w-g.position.y+.12,nz*k+(k%2?.15:-.15)*c.tz],[1,1,.85]);
+    const sign=new THREE.Group();sign.position.set(nx*3.6+c.tx*1.6,0,nz*3.6+c.tz*1.6);g.add(sign);sign.position.y=H(g.position.x+sign.position.x,g.position.z+sign.position.z)-g.position.y;
+    part(sign,new THREE.CylinderGeometry(.08,.08,1.6,6),lam('#7a4f2b'),[0,.8,0]);box(sign,1,.8,.1,'#c08552',[0,1.6,0]);}},
   memory:{name:'Dragon Pairs',say:'Dragon Pairs',build:g=>{box(g,3.4,.06,2.6,'#ff8787',[0,.05,0]);[[-1,-.6],[0,-.6],[1,-.6],[-.5,.5],[.5,.5]].forEach(([x,z],i)=>box(g,.7,.08,.8,i===2?'#ffffff':'#2bb5a5',[x,.14,z],[0,(i-2)*.2,0]))}},
   music:{name:'the Music Cave',say:'the Music Cave',build:g=>{const rock=lam('#7d746d');for(const x of[-1.6,1.6])part(g,new THREE.DodecahedronGeometry(1.1,0),rock,[x,1,0],[1,1.6,1]);part(g,new THREE.DodecahedronGeometry(1.2,0),rock,[0,2.8,0],[2,.8,1.1]);
     ['#ff6b6b','#ffd23f','#51cf66','#4dabf7','#f783ac'].forEach((c,i)=>part(g,new THREE.OctahedronGeometry(.28),new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.4}),[(i-2)*.45,.5+Math.abs(i-2)*-.05,-.2],[1,1.8,1]))}},
@@ -920,12 +982,24 @@ document.addEventListener('pointermove',e=>{
   const ht=ray.intersectObject(terrain,false);if(ht.length)walkTo(ht[0].point,null,true);
 });
 for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(e.pointerId===dragId)dragId=null});
+function crossingRoute(p){
+  const ax=P.pos.x,az=P.pos.z,len=Math.hypot(p.x-ax,p.z-az),n=Math.ceil(len/.6);let wet=false;
+  for(let i=1;i<=n;i++){const x=ax+(p.x-ax)*i/n,z=az+(p.z-az)*i/n;if(STREAM.near(x,z).d<1.5&&!nearCross(x,z)&&Hbase(x,z)>.2){wet=true;break}}
+  if(!wet)return null;
+  const sa=STREAM.side(ax,az);if(sa===STREAM.side(p.x,p.z)&&STREAM.near(p.x,p.z).d>1.5)return null;
+  const c=CROSS.slice().sort((u,v)=>(Math.hypot(ax-u.x,az-u.z)+Math.hypot(p.x-u.x,p.z-u.z))-(Math.hypot(ax-v.x,az-v.z)+Math.hypot(p.x-v.x,p.z-v.z)))[0];
+  const nx=-c.tz,nz=c.tx,end={x:p.x,z:p.z};
+  const ne=STREAM.near(end.x,end.z);if(ne.d<1.8){const s2=-sa;end.x=c.x+nx*3.4*s2;end.z=c.z+nz*3.4*s2}
+  return[{x:c.x+nx*3.4*sa,z:c.z+nz*3.4*sa},{x:c.x,z:c.z},{x:c.x-nx*3.4*sa,z:c.z-nz*3.4*sa},end];
+}
 function walkTo(p,spot,dragging){
   if(shower)return;
   P.route=null;
   if(HM.inside(p.x,p.z,.2)||HM.cellOf(P.pos.x,P.pos.z)){P.route=mazeRoute(p);P.target=null;P.action=spot;
     const r=P.route;if(r.length>1){const c=r[0],n=r[1];if((c.x-P.pos.x)*(n.x-c.x)+(c.z-P.pos.z)*(n.z-c.z)<0)r.shift()}
     showTap(p,spot,dragging);return}
+  // across the stream? walk via the nearest crossing
+  const cr=crossingRoute(p);if(cr){P.route=cr;P.target=null;P.action=spot;showTap(p,spot,dragging);return}
   P.target=new V3(p.x,0,p.z);P.action=spot;
   showTap(p,spot,dragging);
   if(spot&&P.pos.distanceTo(spot.g.position)<3.2){P.target=null;arrive(spot)}
@@ -939,7 +1013,7 @@ let zone=null,zoneT=0;const heard=new Set();
 function updateZone(dt){
   zoneT-=dt;const z=zoneAt(P.pos.x,P.pos.z);if(z===zone||zoneT>0)return;
   zone=z;zoneT=2;const el=$('zone');el.textContent=ZONES[z];el.classList.add('on');clearTimeout(updateZone.t);updateZone.t=setTimeout(()=>el.classList.remove('on'),2200);
-  if(primed&&!heard.has(z)&&!mg&&!shower){heard.add(z);say({beach:'The beach!',jungle:'The jungle!',mountain:'The mountain!',meadow:'The meadow!'}[z])}
+  if(primed&&!heard.has(z)&&!mg&&!shower){heard.add(z);say({stream:'The stream!',beach:'The beach!',jungle:'The jungle!',mountain:'The mountain!',meadow:'The meadow!'}[z])}
   saveProg(p=>{const s=p.island=p.island||{};s.areas=s.areas||{};s.areas[z]=true});
 }
 
@@ -962,11 +1036,11 @@ function frame(now){
     const dx=P.target.x-P.pos.x,dz=P.target.z-P.pos.z,d=Math.hypot(dx,dz),stop=P.action?2.6:.15;
     if(d>stop){
       const st=Math.min(d-stop+.01,speed*dt),nx=P.pos.x+dx/d*st,nz=P.pos.z+dz/d*st;
-      if(H(nx,nz)<.2||HM.blocked(P.pos.x,P.pos.z,nx,nz)){P.target=null;P.action=null;if(HM.inside(nx,nz,.5))tone(180,.12,'sine',.05)}
+      if((H(nx,nz)<.2&&!nearCross(nx,nz))||HM.blocked(P.pos.x,P.pos.z,nx,nz)||streamBlocked(P.pos.x,P.pos.z,nx,nz)){P.target=null;P.action=null;if(HM.inside(nx,nz,.5))tone(180,.12,'sine',.05)}
       else{P.pos.x=nx;P.pos.z=nz;moving=true;const want=Math.atan2(dx,dz);let diff=want-P.heading;diff=Math.atan2(Math.sin(diff),Math.cos(diff));P.heading+=diff*Math.min(1,dt*10)}
     }else{const sp=P.action;P.target=null;if(sp)arrive(sp)}
   }
-  P.pos.y=H(P.pos.x,P.pos.z);
+  P.pos.y=groundY(P.pos.x,P.pos.z);
   if(moving){P.walk+=dt*12;if(Math.floor(P.walk/Math.PI)!==Math.floor((P.walk-dt*12)/Math.PI))tone(220+Math.random()*40,.05,'sine',.025)}
   pip3.g.position.set(P.pos.x,P.pos.y,P.pos.z);pip3.g.rotation.y=P.heading;pip3.anim(P.walk,moving,dt,time);
   // camera
@@ -976,7 +1050,7 @@ function frame(now){
   look.copy(P.pos);look.y+=1.5;lookCur.lerp(look,1-Math.exp(-6*dt));camera.lookAt(lookCur);
   sun.position.set(P.pos.x+30,P.pos.y+60,P.pos.z+20);sun.target.position.copy(P.pos);
   // world bits
-  water.position.y=Math.sin(time*.8)*.06;foam.material.opacity=.25+Math.sin(time*1.3)*.12;
+  water.position.y=Math.sin(time*.8)*.06;streamTex.offset.y-=dt*.45;foam.material.opacity=.25+Math.sin(time*1.3)*.12;
   for(const s of spots){if(!s.g.visible)continue;s.icon.position.y=4.6+Math.sin(time*2.5+s.g.position.x)*.25;s.ring.material.opacity=.45+Math.sin(time*3)*.3;
     if(s.g.userData.spin)s.g.userData.spin.rotation.y+=dt;if(s.g.userData.cloth)s.g.userData.cloth.rotation.y=Math.sin(time*3)*.25;}
   if(tapRing.visible){tapT+=dt;const k=Math.min(1,tapT/.9);drapeTap(tapSize*(.7+.45*(1-(1-k)*(1-k))));tapRing.material.opacity=Math.max(0,1-k*k);if(tapT>.9)tapRing.visible=false}
@@ -987,7 +1061,7 @@ function frame(now){
   if(!mg||mg==='map')renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-if(location.search.includes('test'))window.__island={HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H};
+if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H};
 $('score').textContent=jar;
 setHuntVisibility();
 renderer.render(scene,camera);$('loading').classList.add('gone');
