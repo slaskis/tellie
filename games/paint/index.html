@@ -275,14 +275,28 @@ const pt=e=>({x:(e.clientX-rect.left)*DPR,y:(e.clientY-rect.top)*DPR});
 const W=()=>SIZES[sizeI]*DPR;
 function hsl(h){return`hsl(${h%360} 85% 58%)`}
 function line(a,b,col,w,alpha){cx.globalAlpha=alpha||1;cx.strokeStyle=col;cx.lineWidth=w;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();cx.globalAlpha=1}
+// Smooth lines: each new point draws a curve from the previous midpoint to the next one, bending through the last real point.
+function curve(s,p,col,w,alpha){const m={x:(s.x+p.x)/2,y:(s.y+p.y)/2};cx.globalAlpha=alpha||1;cx.strokeStyle=col;cx.lineWidth=w;cx.lineCap='round';cx.lineJoin='round';
+  cx.beginPath();cx.moveTo(s.mx,s.my);cx.quadraticCurveTo(s.x,s.y,m.x,m.y);cx.stroke();cx.globalAlpha=1;s.mx=m.x;s.my=m.y}
+// Crayon: a tileable paper-grain mask (value noise + speckle), tinted per colour and used as the stroke pattern.
+// The grain is fixed to the page, so going over the same spot keeps the same tooth, like wax on real paper.
+const GRAIN=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),img=g.createImageData(N,N),G=48,grid=Float32Array.from({length:G*G},()=>Math.random());
+  const vn=(x,y)=>{const gx=x/N*G,gy=y/N*G,x0=Math.floor(gx),y0=Math.floor(gy),fx=gx-x0,fy=gy-y0,at=(i,j)=>grid[((j%G)+G)%G*G+((i%G)+G)%G],
+    a=at(x0,y0),b=at(x0+1,y0),c2=at(x0,y0+1),d=at(x0+1,y0+1),sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);return a+(b-a)*sx+(c2-a)*sy+(a-b-c2+d)*sx*sy};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const n=.55*vn(x,y)+.45*Math.random();img.data[(y*N+x)*4+3]=n>.5?240:n>.4?165:n>.33?70:0}
+  g.putImageData(img,0,0);return c})();
+const PAT={};
+function crayonPattern(col){if(PAT[col])return PAT[col];const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.drawImage(GRAIN,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,256,256);
+  const pat=cx.createPattern(c,'repeat');try{pat.setTransform(new DOMMatrix().scale(DPR*.8))}catch(e){}return PAT[col]=pat}
 function sparkle(p,col,r){cx.fillStyle=col;cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.35:r;cx.lineTo(p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr)}cx.closePath();cx.fill()}
 function seg(s,p){
   const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<.5)return;
   const w=W();
-  if(tool==='marker')line(s,p,color,w);
-  else if(tool==='eraser')line(s,p,'#fff',w*1.8);
-  else if(tool==='rainbow'){s.hue+=d*.35/DPR;line(s,p,hsl(s.hue),w)}
-  else if(tool==='crayon'){for(let i=0;i<4;i++){const j=()=>(Math.random()-.5)*w*.7;line({x:s.x+j(),y:s.y+j()},{x:p.x+j(),y:p.y+j()},color,Math.max(1.5,w/3),.55)}}
+  if(tool==='marker')curve(s,p,color,w);
+  else if(tool==='eraser')curve(s,p,'#fff',w*1.8);
+  else if(tool==='rainbow'){s.hue+=d*.35/DPR;curve(s,p,hsl(s.hue),w)}
+  else if(tool==='crayon')curve(s,p,crayonPattern(color),w*1.15,.92);
   else if(tool==='glitter'){s.acc+=d;const step=Math.max(4,w*.45);while(s.acc>step){s.acc-=step;const k=1-s.acc/d,q={x:p.x+(s.x-p.x)*(s.acc/d),y:p.y+(s.y-p.y)*(s.acc/d)};
     const rr=()=>(Math.random()-.5)*w*1.6,c2=Math.random()<.3?'#fff7a8':Math.random()<.5?color:hsl(s.hue+Math.random()*60);sparkle({x:q.x+rr(),y:q.y+rr()},c2,w*(.25+Math.random()*.35))}}
   else if(tool==='stamp'){s.acc+=d;const gap=stampSize()*1.1;if(s.acc>gap){s.acc=0;stamp(p)}}
@@ -341,16 +355,24 @@ cv.addEventListener('pointerdown',e=>{
   const p=pt(e);
   if(tool==='bucket'){fill(p);return}
   try{cv.setPointerCapture(e.pointerId)}catch(err){}
-  const s={x:p.x,y:p.y,hue:Math.random()*360,acc:0};strokes.set(e.pointerId,s);
+  const s={x:p.x,y:p.y,mx:p.x,my:p.y,hue:Math.random()*360,acc:0};strokes.set(e.pointerId,s);
   if(tool==='stamp')stamp(p);
-  else{s.x-=.6;seg(s,{x:p.x+.6,y:p.y});tone(NOTES[strokes.size%NOTES.length],.08,'sine',.035)}
+  else{if(tool!=='glitter'){const w=W(),c=tool==='eraser'?'#fff':tool==='rainbow'?hsl(s.hue):tool==='crayon'?crayonPattern(color):color;
+      cx.globalAlpha=tool==='crayon'?.92:1;cx.fillStyle=c;cx.beginPath();cx.arc(p.x,p.y,(tool==='eraser'?w*1.8:tool==='crayon'?w*1.15:w)/2,0,Math.PI*2);cx.fill();cx.globalAlpha=1}
+    else seg(s,{x:p.x+.6,y:p.y});tone(NOTES[strokes.size%NOTES.length],.08,'sine',.035)}
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
   const s=strokes.get(e.pointerId);if(!s)return;
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   for(const ev of evs.length?evs:[e])seg(s,pt(ev));
 });
-for(const ev of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(ev,e=>{if(strokes.delete(e.pointerId)&&strokes.size===0)mask=null});
+// finish the last half-segment so the line ends exactly under the finger
+function endStroke(id){const s=strokes.get(id);if(!s)return;
+  if(['marker','eraser','rainbow','crayon'].includes(tool)&&(s.mx!==s.x||s.my!==s.y)){const w=W();cx.globalAlpha=tool==='crayon'?.92:1;cx.lineCap='round';
+    cx.strokeStyle=tool==='eraser'?'#fff':tool==='rainbow'?hsl(s.hue):tool==='crayon'?crayonPattern(color):color;cx.lineWidth=tool==='eraser'?w*1.8:tool==='crayon'?w*1.15:w;
+    cx.beginPath();cx.moveTo(s.mx,s.my);cx.lineTo(s.x,s.y);cx.stroke();cx.globalAlpha=1}
+  strokes.delete(id);if(strokes.size===0)mask=null}
+for(const ev of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(ev,e=>endStroke(e.pointerId));
 
 // ---- toolbars ----
 const ICON={

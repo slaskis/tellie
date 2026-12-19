@@ -417,31 +417,77 @@ function updateOcclusion(){
 }
 
 // ---------- Pip (3D) ----------
+// Cel-shaded Pip: legs, arms, a segmented tail and wings are separate pivots so anim() can walk him.
+const TOON=(()=>{const t=new THREE.DataTexture(new Uint8Array([110,185,255]),3,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+const toon=c=>new THREE.MeshToonMaterial({color:c,gradientMap:TOON});
 function makePip(C){
   C=Object.assign({body:'#ff8a3d',dark:'#d9602a',belly:'#ffd59a',spike:'#2bb5a5',wing:'#6fd6c8'},C||{});
-  const g=new THREE.Group(),M=c=>lam(c),mesh=(geo,m,p,s,r)=>{const o=new THREE.Mesh(geo,m);o.position.set(...p);if(s)o.scale.set(...s);if(r)o.rotation.set(...r);o.castShadow=true;g.add(o);return o};
-  const orange=M(C.body),dark=M(C.dark),belly=M(C.belly),teal=M(C.spike),wing=M(C.wing),white=new THREE.MeshLambertMaterial({color:'#fff'}),black=new THREE.MeshLambertMaterial({color:'#22313c'}),pink=new THREE.MeshLambertMaterial({color:'#ff9fb0'});
-  const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||12,h||10);
-  mesh(sph(.62),orange,[0,.78,0],[1,1.02,.95]);
-  mesh(sph(.45),belly,[0,.7,.34],[1,1.1,.5]);
-  const head=new THREE.Group();head.position.set(0,1.55,.15);g.add(head);
-  const hm=(geo,m,p,s,r)=>{const o=new THREE.Mesh(geo,m);o.position.set(...p);if(s)o.scale.set(...s);if(r)o.rotation.set(...r);o.castShadow=true;head.add(o);return o};
-  hm(sph(.5),orange,[0,0,0]);hm(sph(.3),orange,[0,-.1,.42],[1,.8,1]);
-  for(const s of[-1,1]){hm(sph(.15,10,8),white,[s*.2,.13,.36]);hm(sph(.08,8,6),black,[s*.2,.14,.49]);hm(sph(.07,6,5),pink,[s*.33,-.08,.3]);
-    hm(new THREE.ConeGeometry(.08,.3,6),teal,[s*.18,.5,-.05],null,[0,0,-s*.25])}
-  const feet=[-1,1].map(s=>mesh(sph(.22,10,8),dark,[s*.28,.13,.1],[1,.6,1.3]));
-  for(const [y,z,rx] of[[1.28,-.42,-.9],[.98,-.6,-1.3],[.62,-.62,-1.8]])mesh(new THREE.ConeGeometry(.12,.34,6),teal,[0,y,z],null,[rx,0,0]);
-  mesh(new THREE.ConeGeometry(.26,1.1,8),orange,[0,.45,-.95],null,[-1.95,0,0]);
-  mesh(new THREE.ConeGeometry(.1,.3,6),teal,[0,.26,-1.48],null,[-1.95,0,0]);
-  const wings=[-1,1].map(s=>{const w=new THREE.Group();w.position.set(s*.35,1.2,-.3);g.add(w);
-    const m=new THREE.Mesh(sph(.38,10,8),wing);m.scale.set(1,.55,.12);m.position.x=s*.3;m.castShadow=true;w.add(m);w.rotation.set(0,-s*.6,s*.5);return w});
+  const M={body:toon(C.body),dark:toon(C.dark),belly:toon(C.belly),spike:toon(C.spike),wing:toon(C.wing),white:toon('#ffffff'),pink:toon('#ff9fb0'),
+    black:new THREE.MeshBasicMaterial({color:'#1d2630'}),shine:new THREE.MeshBasicMaterial({color:'#ffffff'})};
+  M.wing.side=THREE.DoubleSide;
+  const SP=r=>new THREE.SphereGeometry(r,28,20);
+  const add=(parent,geo,mat,p,sc,r)=>{const o=new THREE.Mesh(geo,mat);o.position.set(...p);if(sc)o.scale.set(...sc);if(r)o.rotation.set(...r);o.castShadow=true;parent.add(o);return o};
+  const g=new THREE.Group(),root=new THREE.Group();g.add(root);
+  // body and belly
+  const body=new THREE.Group();body.position.y=.74;root.add(body);
+  add(body,SP(.6),M.body,[0,0,0],[1,1.05,.95]);
+  add(body,SP(.45),M.belly,[0,-.06,.31],[1,1.12,.55]);
+  // legs (pivot at the hip) with feet and little toes
+  const legs=[-1,1].map(s=>{const hip=new THREE.Group();hip.position.set(s*.27,.46,.02);root.add(hip);
+    add(hip,new THREE.CapsuleGeometry(.15,.16,8,14),M.body,[0,-.14,0]);
+    add(hip,SP(.21),M.dark,[0,-.37,.1],[1,.55,1.35]);
+    for(const t of[-1,0,1])add(hip,SP(.06),M.belly,[t*.09,-.39,.36]);
+    return hip});
+  // arms
+  const arms=[-1,1].map(s=>{const sh=new THREE.Group();sh.position.set(s*.52,.98,.12);root.add(sh);
+    add(sh,new THREE.CapsuleGeometry(.085,.16,8,12),M.body,[0,-.14,0]);add(sh,SP(.1),M.body,[0,-.28,.03]);sh.rotation.z=s*.35;return sh});
+  // tail: a chain of shrinking segments, each with a spike, ending in a teal tip
+  const tail=[];let parent=root,pos=[0,.56,-.48];
+  for(let i=0;i<4;i++){const seg=new THREE.Group();seg.position.set(...pos);parent.add(seg);seg.rotation.x=-.18;
+    const r=.25-i*.045;add(seg,SP(r),M.body,[0,0,-r*.55]);add(seg,new THREE.ConeGeometry(.05+.012*(3-i),.18,8),M.spike,[0,r*.88,-r*.55],null,[-.5,0,0]);
+    tail.push(seg);parent=seg;pos=[0,.03,-r*1.15]}
+  add(parent,new THREE.ConeGeometry(.1,.28,10),M.spike,[0,.02,-.22],null,[-Math.PI/2,0,0]);
+  // back spikes
+  for(const [y,z,rx,sz] of[[1.34,-.33,-.55,1],[1.08,-.54,-.95,1.1],[.78,-.6,-1.35,1]])add(root,new THREE.ConeGeometry(.11*sz,.32*sz,10),M.spike,[0,y,z],null,[rx,0,0]);
+  // wings: a curved membrane shape on a pivot
+  const ws=new THREE.Shape();ws.moveTo(0,0);ws.quadraticCurveTo(.22,.5,.78,.58);ws.quadraticCurveTo(.56,.38,.64,.2);ws.quadraticCurveTo(.42,.22,.46,.02);ws.quadraticCurveTo(.22,.06,0,0);
+  const wg=new THREE.ShapeGeometry(ws,10);
+  const wings=[-1,1].map(s=>{const w=new THREE.Group();w.position.set(s*.22,1.2,-.4);root.add(w);const m=new THREE.Mesh(wg,M.wing);m.scale.set(s,1,1);m.castShadow=true;w.add(m);w.userData.s=s;return w});
+  // head
+  const head=new THREE.Group();head.position.set(0,1.52,.12);root.add(head);
+  add(head,SP(.52),M.body,[0,0,0],[1,.95,.98]);
+  add(head,SP(.32),M.body,[0,-.13,.43],[1.05,.78,.9]);
+  const eyes=[];
+  for(const s of[-1,1]){
+    add(head,SP(.035),M.dark,[s*.1,-.05,.71]);
+    add(head,SP(.07),M.pink,[s*.33,-.15,.36],[1,.6,.5]);
+    const eye=new THREE.Group();eye.position.set(s*.2,.12,.38);head.add(eye);
+    add(eye,SP(.16),M.white,[0,0,0],[1,1.12,.7]);add(eye,SP(.095),M.black,[s*.02,-.01,.09]);add(eye,SP(.032),M.shine,[s*.02+.035,.04,.17]);eyes.push(eye);
+    add(head,new THREE.ConeGeometry(.08,.34,10),M.spike,[s*.2,.46,-.06],null,[-.45,0,-s*.3]);
+  }
+  add(head,new THREE.TorusGeometry(.1,.02,8,16,Math.PI),M.black,[0,-.2,.66],null,[0,0,Math.PI]);
   const crown=new THREE.Group();crown.position.set(0,.45,0);head.add(crown);
   const gold=new THREE.MeshLambertMaterial({color:'#ffd43b',emissive:'#5a4000'});
-  const band=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.14,10,1,true),gold);band.material.side=THREE.DoubleSide;crown.add(band);
-  for(let i=0;i<5;i++){const a=i/5*Math.PI*2,t=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,5),gold);t.position.set(Math.sin(a)*.25,.16,Math.cos(a)*.25);crown.add(t)}
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.14,14,1,true),gold);band.material.side=THREE.DoubleSide;crown.add(band);
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2,t=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,6),gold);t.position.set(Math.sin(a)*.25,.16,Math.cos(a)*.25);crown.add(t)}
   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.06),new THREE.MeshLambertMaterial({color:'#ff6b6b',emissive:'#600'}));gem.position.set(0,.02,.28);crown.add(gem);
   crown.visible=false;
-  return{g,feet,wings,head,crown};
+  // walk cycle / idle: phase advances while walking
+  let blink=2+Math.random()*2;
+  function anim(phase,moving,dt,t){
+    const sw=moving?Math.sin(phase):0;
+    legs[0].rotation.x=sw*.75;legs[1].rotation.x=-sw*.75;
+    arms[0].rotation.x=-sw*.7;arms[1].rotation.x=sw*.7;
+    root.position.y=moving?Math.abs(Math.cos(phase))*.13:Math.sin(t*2.2)*.012;
+    root.rotation.z=moving?Math.sin(phase)*.07:0;root.rotation.x=moving?.08:0;
+    body.scale.set(1,1+(moving?0:Math.sin(t*2.2)*.02),1);
+    head.rotation.x=moving?Math.cos(phase*2)*.06-.05:Math.sin(t*1.3)*.05;head.rotation.y=moving?Math.sin(phase)*.06:Math.sin(t*.45)*.3;
+    tail.forEach((sg,i)=>{sg.rotation.y=Math.sin((moving?phase:t*1.6)-i*.7)*(moving?.28:.16)});
+    wings.forEach(w=>{const s=w.userData.s,f=moving?Math.sin(phase*2)*.3:Math.sin(t*3)*.1;w.rotation.set(.25,s*-(.55+f),s*.15)});
+    blink-=dt;const b=blink<0?.12:1;eyes.forEach(e=>e.scale.y=b);if(blink<-.13)blink=2+Math.random()*3;
+  }
+  g.userData.anim=anim;
+  return{g,feet:legs,wings,head,crown,anim};
 }
 const pip3=makePip();pip3.g.scale.setScalar(1.35);scene.add(pip3.g);
 const P={pos:at(...PLACES.spawn),target:null,route:null,heading:Math.PI,walk:0,action:null,busy:false};
@@ -485,7 +531,7 @@ function makeMomo(){
   part(g,SPH(.05,6,5),soft('#ff8fa0'),[0,1.32,.45]);
   return g;
 }
-function makeFizz(){const f=makePip({body:'#5c9dff',dark:'#3b6fd1',belly:'#dbeaff',spike:'#f06595',wing:'#d0bfff'});f.wings.forEach(w=>w.scale.setScalar(1.4));return f.g}
+function makeFizz(){const f=makePip({body:'#5c9dff',dark:'#3b6fd1',belly:'#dbeaff',spike:'#f06595',wing:'#d0bfff'});f.wings.forEach(w=>w.scale.setScalar(1.35));return f.g}
 const FRIEND_INFO={
   tula:{make:makeTula,scale:1.15,hi:'Hello Pip! I’m Tula the turtle. Will you help me find my shells?',again:'More shells!'},
   kiki:{make:makeKiki,scale:1.2,hi:'Squawk! I’m Kiki the parrot! Let’s play hide and seek!',again:'Hide and seek again!'},
@@ -511,7 +557,8 @@ function updateFollowers(dt,time){
     if(!moving){let df=Math.atan2(P.pos.x-f.pos.x,P.pos.z-f.pos.z)-f.heading;df=Math.atan2(Math.sin(df),Math.cos(df));f.heading+=df*Math.min(1,dt*3)}
     f.walk+=dt*(moving?12:2);
     const y=Math.max(H(f.pos.x,f.pos.z),0);
-    const bounce=f.k==='kiki'?Math.abs(Math.sin(f.walk*.8))*(moving?.35:.06):(moving?Math.abs(Math.sin(f.walk))*.12:Math.sin(time*2+i)*.02);
+    const fa=f.o.userData.anim;if(fa)fa(f.walk,moving,dt,time);
+    const bounce=fa?0:f.k==='kiki'?Math.abs(Math.sin(f.walk*.8))*(moving?.35:.06):(moving?Math.abs(Math.sin(f.walk))*.12:Math.sin(time*2+i)*.02);
     f.o.position.set(f.pos.x,y+bounce,f.pos.z);f.o.rotation.y=f.heading;
     if(f.o.userData.wings)f.o.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.3+Math.sin(time*(moving?18:3))*.4));
   });
@@ -855,7 +902,7 @@ function updateZone(dt){
 }
 
 // ---------- main loop ----------
-const camOff=new V3(0,19,13),camOffShower=new V3(0,30,24),camGoal=new V3(),look=new V3(),lookCur=new V3();
+const camOff=location.search.includes('closeup')?new V3(2.5,3.2,6):new V3(0,19,13),camOffShower=new V3(0,30,24),camGoal=new V3(),look=new V3(),lookCur=new V3();
 let first=true,last=performance.now(),time=0;
 camera.position.copy(P.pos).add(camOff);lookCur.copy(P.pos);
 function frame(now){
@@ -879,13 +926,10 @@ function frame(now){
   }
   P.pos.y=H(P.pos.x,P.pos.z);
   if(moving){P.walk+=dt*12;if(Math.floor(P.walk/Math.PI)!==Math.floor((P.walk-dt*12)/Math.PI))tone(220+Math.random()*40,.05,'sine',.025)}
-  const bob=moving?Math.abs(Math.sin(P.walk))*.12:Math.sin(time*2)*.02;
-  pip3.g.position.set(P.pos.x,P.pos.y+bob,P.pos.z);pip3.g.rotation.y=P.heading;
-  pip3.feet.forEach((f,i)=>{f.position.z=.1+(moving?Math.sin(P.walk+i*Math.PI)*.18:0)});
-  pip3.wings.forEach((w,i)=>{w.rotation.z=(i?1:-1)*(.5+Math.sin(time*(moving?10:3))*(moving?.25:.08))});
-  pip3.head.rotation.x=Math.sin(time*1.5)*.04;
+  pip3.g.position.set(P.pos.x,P.pos.y,P.pos.z);pip3.g.rotation.y=P.heading;pip3.anim(P.walk,moving,dt,time);
   // camera
-  camGoal.copy(P.pos).add(shower?camOffShower:camOff);camGoal.y=Math.max(camGoal.y,H(camGoal.x,camGoal.z)+8,P.pos.y+12);
+  camGoal.copy(P.pos).add(shower?camOffShower:camOff);
+  if(location.search.includes('closeup'))camGoal.copy(P.pos).add(new V3(Math.sin(P.heading)*4.6+Math.cos(P.heading)*1.6,2.2,Math.cos(P.heading)*4.6-Math.sin(P.heading)*1.6));if(!location.search.includes('closeup'))camGoal.y=Math.max(camGoal.y,H(camGoal.x,camGoal.z)+8,P.pos.y+12);
   if(first){camera.position.copy(camGoal);first=false}else camera.position.lerp(camGoal,1-Math.exp(-3*dt));
   look.copy(P.pos);look.y+=1.5;lookCur.lerp(look,1-Math.exp(-6*dt));camera.lookAt(lookCur);
   sun.position.set(P.pos.x+30,P.pos.y+60,P.pos.z+20);sun.target.position.copy(P.pos);
@@ -897,7 +941,7 @@ function frame(now){
   updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);
   if(!hedgeWon){const c=HM.cellOf(P.pos.x,P.pos.z);if(c&&c[0]===HM.goal[0]&&c[1]===HM.goal[1]){hedgeWon=true;sfx.good();addStars(3);burstAt(P.pos,18);banner('🌿 You found the way through the maze!');
     saveProg(p=>{const s=p.island=p.island||{};s.hedge=(s.hedge||0)+1})}}
-  for(const k in homes)if(homes[k].visible)homes[k].position.y=homes[k].userData.baseY+Math.abs(Math.sin(time*2+k.length))*.12;
+  for(const k in homes)if(homes[k].visible){const ha=homes[k].userData.anim;if(ha){ha(0,false,dt,time);continue}homes[k].position.y=homes[k].userData.baseY+Math.abs(Math.sin(time*2+k.length))*.12}
   if(!mg||mg==='map')renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
