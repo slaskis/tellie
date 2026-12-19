@@ -14,6 +14,7 @@
 <style>
 :root{color-scheme:dark;--ink:#1d2b36;--orange:#ff8a3d}
 *{box-sizing:border-box;min-width:0}
+html{background:#3f4b8c}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#fff;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vmin;
@@ -28,9 +29,9 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
   box-shadow:0 2vmin 0 rgba(0,0,0,.25),0 0 0 .8vmin rgba(255,255,255,.25);transition:transform .12s}
 .tile img{width:100%;height:100%;display:block;pointer-events:none}
 .tile.down{transform:scale(.94)}
-.tile.locked{opacity:.75}
-.tile.wig{animation:wig .45s}
-@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#games[data-n="1"]{grid-template-columns:auto}#games[data-n="1"] .tile{width:min(52vmin,380px)}
+#games[data-n="2"]{grid-template-columns:repeat(2,auto)}#games[data-n="2"] .tile{width:min(40vmin,320px)}
+#games[data-n="3"]{grid-template-columns:repeat(3,auto)}
 #top{display:flex;align-items:center;gap:3vmin}
 #friends{display:flex;gap:1vmin;align-items:flex-end}
 .fr{width:9vmin;height:9vmin}.fr svg{width:100%;height:100%;overflow:visible}
@@ -115,18 +116,12 @@ function friendsMet(){const f=((loadProg().island||{}).friends)||{};return Objec
 const friendSVG=k=>`<svg viewBox="${FRIENDS[k].vb}" aria-hidden="true">${FRIENDS[k].svg}</svg>`;
 function renderFriends(){const el=document.getElementById('friends');if(el)el.innerHTML=friendsMet().map(k=>`<div class="fr" data-f="${k}">${friendSVG(k)}</div>`).join('')}
 function cheer(){document.querySelectorAll('#friends .fr').forEach((f,i)=>{f.classList.remove('hop');void f.offsetWidth;setTimeout(()=>f.classList.add('hop'),i*90)})}
-// A game shows once Pip has found it on the island (or it has been played before).
-function isFound(id,pr){
-  if((pr.found||{})[id])return true;
-  return{pip:pr.pip&&pr.pip.maxLevel!==undefined,math:pr.math&&pr.math.solved,typing:pr.typing&&Object.keys(pr.typing.letters||{}).length,
-    bridge:pr.bridge&&pr.bridge.crossed,memory:pr.memory&&pr.memory.boards,music:pr.music&&(pr.music.notes||pr.music.tunes)}[id]||false;
-}
-const mystery=`<svg viewBox="0 0 100 100" style="width:100%;height:100%"><rect width="100" height="100" fill="#2b3566"/><text x="50" y="68" text-anchor="middle" font-size="54" font-weight="800" fill="#ffd23f" font-family="ui-rounded,system-ui,sans-serif">?</text><circle cx="22" cy="24" r="3" fill="#fff6c9"/><circle cx="80" cy="30" r="2" fill="#fff6c9"/><circle cx="74" cy="80" r="2.5" fill="#fff6c9"/></svg>`;
+// Only the island at first; other games appear once Pip finds them on the island.
+const isFound=(id,pr)=>!!(pr.found||{})[id];
 function renderTiles(){
-  const pr=loadProg();
-  box.innerHTML=GAMES.map(g=>g.always||isFound(g.id,pr)
-    ?`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`
-    :`<button class="tile locked" data-lock="1" aria-label="not found yet">${mystery}</button>`).join('');
+  const pr=loadProg(),list=GAMES.filter(g=>g.always||isFound(g.id,pr));
+  box.innerHTML=list.map(g=>`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`).join('');
+  box.dataset.n=Math.min(list.length,4);
   renderFriends();
 }
 renderTiles();
@@ -147,7 +142,6 @@ box.addEventListener('pointerdown',e=>{
   const t=e.target.closest('.tile');if(!t||going||!panel.hidden)return;
   if(Math.max(e.width||0,e.height||0)>110)return;
   e.preventDefault();
-  if(t.dataset.lock){t.classList.remove('wig');void t.offsetWidth;t.classList.add('wig');say('Find it on Pip’s island!');return}
   going=true;t.classList.add('down');
   try{sessionStorage.setItem('tellie-from','home')}catch(err){}
   setTimeout(()=>{location.href=`games/${t.dataset.id}/`},180);
@@ -203,7 +197,12 @@ function openPanel(){armed=false;resetBtn.textContent='Reset progress';report();
 document.getElementById('close').addEventListener('click',()=>{panel.hidden=true;showJar()});
 resetBtn.addEventListener('click',()=>{
   if(!armed){armed=true;resetBtn.textContent='Tap again to erase';setTimeout(()=>{armed=false;resetBtn.textContent='Reset progress'},3000);return}
-  try{localStorage.removeItem(PROG)}catch(e){}armed=false;resetBtn.textContent='Reset progress';report();showJar();
+  // Everything earned goes: jar, friends, found games, levels; voice and mode settings stay.
+  try{
+    localStorage.removeItem(PROG);localStorage.removeItem('tellie-music-tune');
+    for(const k of['tellie-math','tellie-bridge','tellie-memory']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
+  }catch(e){}
+  armed=false;resetBtn.textContent='Reset progress';document.getElementById('unlock').textContent='Unlock all games';shown=-1;renderTiles();report();showJar();
 });
 
 // Updates: sw.js is never HTTP-cached, the picker checks for a new version whenever it
