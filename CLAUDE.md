@@ -78,6 +78,9 @@ and a beach ball (west beach) that give a star each, ambient sounds made in code
 (stream, waves, jungle birds; parent toggle "Island sounds"), and an idle hint
 (after ~10 s standing still, sparkles drift toward the nearest unfound game or
 unmet friend). Trees keep 8.5 units clear of every place in `PLACES`.
+From about 6 pm to 6 am by the iPad's clock the island fades to a sunset look with
+fireflies, crickets and quieter sounds (parent setting "Evening light": by the
+clock / always day / always evening; `?evening` forces it for testing).
 
 On iOS speech only works after a touch, so the first touch in a game repeats the
 spoken instruction instead of acting.

@@ -126,6 +126,8 @@ body{background:#8fd3ff}
     <div class="opts inline" id="speeds"></div>
     <h3>Graphics</h3>
     <div class="opts inline" id="quals"></div>
+    <h3>Evening light</h3>
+    <div class="opts inline" id="eves"></div>
     <label><input type="checkbox" id="voice"> Read out loud</label>
     <label><input type="checkbox" id="sounds"> Island sounds (stream, waves, birds)</label>
     <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
@@ -138,7 +140,7 @@ const NO_BACK=true;
 // ================= kid kit (same in every game) =================
 const panel=document.getElementById('panel');
 const STORE='tellie-island';
-const S={voice:true,sounds:true,quality:'high',speed:'normal'};
+const S={voice:true,sounds:true,evening:'auto',quality:'high',speed:'normal'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
 // Shared progress across all Tellie games: the star jar and per-game milestones.
@@ -304,7 +306,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color('#8fd3ff');scene.
 const camera=new THREE.PerspectiveCamera(45,1,.5,600);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-scene.add(new THREE.HemisphereLight('#e6f6ff','#5a7a4a',2.2));
+const hemi=new THREE.HemisphereLight('#e6f6ff','#5a7a4a',2.2);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff3d6',2.4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:160});sun.shadow.bias=-.0008;
 scene.add(sun,sun.target);
@@ -1011,7 +1013,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 let primed=false;
 onKidPress(e=>{
   idleT=0;
-  if(!primed){primed=true;say('Welcome to Pip’s Island! Tap where you want Pip to go.')}
+  if(!primed){primed=true;say(eve>.5?'Good evening on Pip’s Island! The fireflies are out. Tap where you want Pip to go.':'Welcome to Pip’s Island! Tap where you want Pip to go.')}
   if(e.target.closest('#mgBack')){closeMg();return}
   if(e.target.closest('#clue')){showMap();return}
   if(mg){
@@ -1094,8 +1096,42 @@ function updateZone(dt){
 const camOff=location.search.includes('closeup')?new V3(2.5,3.2,6):new V3(0,19,13),camOffShower=new V3(0,30,24),camGoal=new V3(),look=new V3(),lookCur=new V3();
 let first=true,last=performance.now(),time=0;
 camera.position.copy(P.pos).add(camOff);lookCur.copy(P.pos);
+const sparkTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,246,170,.9)');g.addColorStop(1,'rgba(255,220,90,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+  x.fillStyle='rgba(255,255,255,.9)';x.fillRect(30,4,4,56);x.fillRect(4,30,56,4);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+// ---------- evening: from about 6 pm (by the iPad's clock) the island turns to sunset, and fireflies come out ----------
+const LOOK={day:{sky:'#8fd3ff',fog:'#bfe6ff',hs:'#e6f6ff',hg:'#5a7a4a',sun:'#fff3d6',hi:2.2,si:2.4},
+  eve:{sky:'#f2a07a',fog:'#f6c3a0',hs:'#ffe0cc',hg:'#7a6a8e',sun:'#ffb47a',hi:1.95,si:2.2}};
+for(const k in LOOK)for(const c of['sky','fog','hs','hg','sun'])LOOK[k][c]=new THREE.Color(LOOK[k][c]);
+function eveTarget(){const mode=location.search.includes('evening')?'eve':S.evening||'auto';if(mode==='day')return 0;if(mode==='eve')return 1;
+  const d=new Date(),m=d.getHours()*60+d.getMinutes();return Math.max(smooth(17*60+30,18*60+30,m),1-smooth(5*60+30,6*60+30,m))}
+let eve=-1,eveDrawn=-1;
+const skyCv=document.createElement('canvas');skyCv.width=2;skyCv.height=256;const skyTex=new THREE.CanvasTexture(skyCv);skyTex.colorSpace=THREE.SRGBColorSpace;
+function drawSky(){const x=skyCv.getContext('2d'),g=x.createLinearGradient(0,0,0,256),top=LOOK.day.sky.clone().lerp(new THREE.Color('#6b5fa8'),eve),
+    mid=LOOK.day.sky.clone().lerp(new THREE.Color('#e98aa0'),eve),low=LOOK.day.sky.clone().lerp(new THREE.Color('#ffc07a'),eve);
+  g.addColorStop(0,'#'+top.getHexString());g.addColorStop(.55,'#'+mid.getHexString());g.addColorStop(1,'#'+low.getHexString());x.fillStyle=g;x.fillRect(0,0,2,256);
+  skyTex.needsUpdate=true;scene.background=eve>.01?skyTex:LOOK.day.sky.clone();eveDrawn=eve}
+const flies=Array.from({length:26},(_,i)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:'#d9ff6b',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  m.scale.setScalar(.55);m.visible=false;m.renderOrder=5;scene.add(m);return{m,x:0,z:0,y:1,ph:Math.random()*20,sp:.4+Math.random()*.6,home:false}});
+function updateEvening(dt){
+  const tgt=eveTarget();eve=eve<0?tgt:eve+(tgt-eve)*Math.min(1,dt*.4);
+  const L=LOOK.day,E=LOOK.eve;
+  scene.fog.color.copy(L.fog).lerp(E.fog,eve);hemi.color.copy(L.hs).lerp(E.hs,eve);hemi.groundColor.copy(L.hg).lerp(E.hg,eve);
+  sun.color.copy(L.sun).lerp(E.sun,eve);hemi.intensity=L.hi+(E.hi-L.hi)*eve;sun.intensity=L.si+(E.si-L.si)*eve;
+  if(Math.abs(eve-eveDrawn)>.02||(eve>.01)!==(eveDrawn>.01))drawSky();
+  const on=eve>.3;
+  for(const f of flies){
+    if(!on){f.m.visible=false;f.home=false;continue}
+    const dx=f.x-P.pos.x,dz=f.z-P.pos.z;
+    if(!f.home||dx*dx+dz*dz>18*18){const a=Math.random()*6.28,r=3+Math.random()*13;f.x=P.pos.x+Math.cos(a)*r;f.z=P.pos.z+Math.sin(a)*r;f.home=true}
+    f.ph+=dt*f.sp;f.x+=Math.sin(f.ph*1.3)*dt*.8;f.z+=Math.cos(f.ph*1.1)*dt*.8;
+    const g=H(f.x,f.z);if(g<.15){f.home=false;f.m.visible=false;continue}
+    const blink=Math.max(0,Math.sin(f.ph*2.2+f.sp*9));
+    f.m.visible=true;f.m.position.set(f.x,Math.max(g,.02)+1+Math.sin(f.ph*1.7)*.6,f.z);f.m.material.opacity=(eve-.3)/.7*blink;f.m.scale.setScalar(.5+.55*blink)}
+}
+
 // ---------- island sounds: made in code from noise and tones, so they work offline ----------
-let amb=null,birdT=2;
+let amb=null,birdT=2,cricketT=1;
 function noiseBuf(brown){const len=ac.sampleRate*2,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);let l=0;
   for(let i=0;i<len;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b}
 function ambStart(){
@@ -1116,20 +1152,18 @@ function chirp(){if(!amb)return;const base=1800+Math.random()*1600,n=2+Math.floo
 function updateSounds(dt){
   if(!ac)return;if(!amb){try{ambStart()}catch(e){amb=false}}if(!amb)return;
   const on=S.sounds!==false&&!mg&&!document.hidden&&panel.hidden,t=ac.currentTime;
-  amb.master.gain.setTargetAtTime(on?1:0,t,.4);if(!on)return;
+  amb.master.gain.setTargetAtTime(on?1-.45*Math.max(eve,0):0,t,.4);if(!on)return;
   const sd=STREAM.near(P.pos.x,P.pos.z).d,sv=Math.max(0,1-sd/14);
   amb.sGain.gain.setTargetAtTime(.05*sv*sv*(.75+.25*Math.sin(time*7.3)*Math.sin(time*3.1)),t,.08);
   amb.sBand.frequency.setTargetAtTime(1100+300*Math.sin(time*5.7),t,.05);
   const r=Math.hypot(P.pos.x,P.pos.z),bv=smooth(34,56,r),swell=.5+.5*Math.sin(time*.55);
   amb.wGain.gain.setTargetAtTime(.11*bv*(.25+.75*swell*swell),t,.3);amb.wLow.frequency.setTargetAtTime(380+300*swell,t,.3);
+  if(eve>.5&&zoneAt(P.pos.x,P.pos.z)==='meadow'){cricketT-=dt;if(cricketT<0){cricketT=.9+Math.random()*2.5;for(let i=0;i<3;i++)tone(4300+Math.random()*200,.03,'sine',.012,null,i*.07)}}
   if(zoneAt(P.pos.x,P.pos.z)==='jungle'||(P.pos.x<-8&&H(P.pos.x,P.pos.z)>1.9)){birdT-=dt;if(birdT<0){birdT=1.5+Math.random()*4;chirp()}}
 }
 
 // ---------- hint: when Pip stands still a while, sparkles drift toward something not found yet ----------
 let idleT=0,hintT=0;
-const sparkTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
-  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,246,170,.9)');g.addColorStop(1,'rgba(255,220,90,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
-  x.fillStyle='rgba(255,255,255,.9)';x.fillRect(30,4,4,56);x.fillRect(4,30,56,4);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const hintSparks=Array.from({length:12},()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   m.scale.setScalar(.9);m.visible=false;m.renderOrder=7;scene.add(m);return m});
 const FRIEND_SPOT={tula:'crab',kiki:'jungle',momo:'summit',fizz:'fizz'};
@@ -1177,13 +1211,13 @@ function frame(now){
   if(location.search.includes('closeup'))camGoal.copy(P.pos).add(new V3(Math.sin(P.heading)*4.6+Math.cos(P.heading)*1.6,2.2,Math.cos(P.heading)*4.6-Math.sin(P.heading)*1.6));if(!location.search.includes('closeup'))camGoal.y=Math.max(camGoal.y,H(camGoal.x,camGoal.z)+8,P.pos.y+12);
   if(first){camera.position.copy(camGoal);first=false}else camera.position.lerp(camGoal,1-Math.exp(-3*dt));
   look.copy(P.pos);look.y+=1.5;lookCur.lerp(look,1-Math.exp(-6*dt));camera.lookAt(lookCur);
-  sun.position.set(P.pos.x+30,P.pos.y+60,P.pos.z+20);sun.target.position.copy(P.pos);
+  sun.position.set(P.pos.x+30-75*Math.max(eve,0),P.pos.y+60-38*Math.max(eve,0),P.pos.z+20);sun.target.position.copy(P.pos);
   // world bits
   water.position.y=Math.sin(time*.8)*.06;streamTex.offset.y-=dt*.45;foam.material.opacity=.25+Math.sin(time*1.3)*.12;
   for(const s of spots){if(!s.g.visible)continue;s.icon.position.y=4.6+Math.sin(time*2.5+s.g.position.x)*.25;s.ring.material.opacity=.45+Math.sin(time*3)*.3;
     if(s.g.userData.spin)s.g.userData.spin.rotation.y+=dt;if(s.g.userData.cloth)s.g.userData.cloth.rotation.y=Math.sin(time*3)*.25;}
   if(tapRing.visible){tapT+=dt;const k=Math.min(1,tapT/.9);drapeTap(tapSize*(.7+.45*(1-(1-k)*(1-k))));tapRing.material.opacity=Math.max(0,1-k*k);if(tapT>.9)tapRing.visible=false}
-  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateSounds(dt);updateHint(dt,moving);updateToys(dt);
+  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateToys(dt);
   if(!hedgeWon){const c=HM.cellOf(P.pos.x,P.pos.z);if(c&&c[0]===HM.goal[0]&&c[1]===HM.goal[1]){hedgeWon=true;sfx.good();addStars(3);burstAt(P.pos,18);banner('🌿 You found the way through the maze!');
     saveProg(p=>{const s=p.island=p.island||{};s.hedge=(s.hedge||0)+1})}}
   for(const k in homes)if(homes[k].visible){const ha=homes[k].userData.anim;if(ha){ha(0,false,dt,time);continue}homes[k].position.y=homes[k].userData.baseY+Math.abs(Math.sin(time*2+k.length))*.12}
@@ -1197,14 +1231,15 @@ renderer.render(scene,camera);$('loading').classList.add('gone');
 requestAnimationFrame(frame);
 
 // ---------- panel ----------
+const EVES=[{id:'auto',name:'By the clock'},{id:'day',name:'Always day'},{id:'eve',name:'Always evening'}];
 const SPEEDS=[{id:'normal',name:'Normal'},{id:'slow',name:'Slow'}],QUALS=[{id:'high',name:'Pretty'},{id:'low',name:'Fast'}];
 const startQ=S.quality;
 function opts(id,list,key){const el=$(id);el.innerHTML=list.map(o=>`<button data-v="${o.id}"><b>${o.name}</b></button>`).join('');
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;save();syncPanel()})}
-opts('speeds',SPEEDS,'speed');opts('quals',QUALS,'quality');
+opts('speeds',SPEEDS,'speed');opts('quals',QUALS,'quality');opts('eves',EVES,'evening');$('eves').style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
 $('speeds').style.gridTemplateColumns=$('quals').style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
 function syncPanel(){
-  for(const [id,key] of[['speeds','speed'],['quals','quality']])$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[key]));
+  for(const [id,key] of[['speeds','speed'],['quals','quality'],['eves','evening']])$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[key]));
   $('voice').checked=S.voice;$('sounds').checked=S.sounds!==false;
 }
 $('voice').addEventListener('change',e=>{S.voice=e.target.checked;save()});
