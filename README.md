@@ -22,6 +22,11 @@ Games:
 - **Pip's Music Cave** — eight glowing crystals in a pentatonic scale, so any
   chord sounds nice. Record and play back a tune, or "Follow Pip" (repeat a tune
   that grows one note longer each time).
+- **Pip's Maze Book** — endless random mazes like in activity magazines: printed
+  pages with ink walls in all sorts of shapes (rectangle, circle, heart, diamond,
+  plus) and little stories (bee to flower, rocket to moon…). Draw a crayon line
+  with a finger; walls stop it and going back erases it. Grows with the child.
+  On the island it waits in the middle of a walk-in hedge maze.
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
   meadow and a snowy mountain. Tap anywhere and Pip walks there. Minigames: the
   crab's shells on the beach, hide-and-seek with animals in the jungle, a star
@@ -32,7 +37,7 @@ Games:
 
 Pip's Island is the way in. The other games are hidden on the island (Moon's
 lantern, the Counting Bridge, a picnic blanket of cards, a giant calculator,
-Kiki's letter tree, the Music Cave); finding one opens it and adds it to the home
+Kiki's letter tree, the Music Cave, and a maze book in the middle of a hedge maze); finding one opens it and adds it to the home
 screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
 along and cheer in every game. In any game, hold the button in the top-left corner
 to go back to the island.

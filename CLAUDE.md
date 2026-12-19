@@ -60,9 +60,9 @@ page. Per-game settings stay in each game's own key.
 
 `games/island` is the way into everything. Each other game is hidden somewhere on
 the island (`HIDDEN` + `PLACES.g_<id>` there); walking to it the first time saves
-`progress.found[id]` and opens it. The picker always shows the island and shows
-other games once found (or already played), "?" tiles otherwise; the parent panel
-can unlock all. Launching from the island sets `sessionStorage['tellie-from']='island'`
+`progress.found[id]` and opens it. The picker shows only the island at first and adds
+each game once it is found (nothing else counts); the parent panel can unlock all,
+and its reset clears the jar, friends, found games and "grow with me" levels. Launching from the island sets `sessionStorage['tellie-from']='island'`
 and the return position; the kit's hold-to-go-back button (top-left, 0.8 s)
 returns there, or to the picker. A new game needs a hidden place on the island.
 
