@@ -295,7 +295,10 @@ function seg(s,p){
   const w=W();
   if(tool==='marker')curve(s,p,color,w);
   else if(tool==='eraser')curve(s,p,'#fff',w*1.8);
-  else if(tool==='rainbow'){s.hue+=d*.35/DPR;curve(s,p,hsl(s.hue),w)}
+  else if(tool==='rainbow'){
+    // each piece fades from the colour the last one ended on, so the rainbow is one smooth gradient
+    const h0=s.hue;s.hue+=d*.35/DPR;const m={x:(s.x+p.x)/2,y:(s.y+p.y)/2};
+    const gr=cx.createLinearGradient(s.mx,s.my,m.x,m.y);gr.addColorStop(0,hsl(h0));gr.addColorStop(1,hsl(s.hue));curve(s,p,gr,w)}
   else if(tool==='crayon')curve(s,p,crayonPattern(color),w*1.15,.92);
   else if(tool==='glitter'){s.acc+=d;const step=Math.max(4,w*.45);while(s.acc>step){s.acc-=step;const k=1-s.acc/d,q={x:p.x+(s.x-p.x)*(s.acc/d),y:p.y+(s.y-p.y)*(s.acc/d)};
     const rr=()=>(Math.random()-.5)*w*1.6,c2=Math.random()<.3?'#fff7a8':Math.random()<.5?color:hsl(s.hue+Math.random()*60);sparkle({x:q.x+rr(),y:q.y+rr()},c2,w*(.25+Math.random()*.35))}}
