@@ -246,6 +246,20 @@ const art=k=>k==='pip'?PIP_ART:FRIENDS[k];
 const ISLAND_ART={vb:'0 0 400 300',svg:'<circle cx="330" cy="60" r="32"/><path d="M330 12V2M330 118V108M282 60H272M388 60H378M296 26L289 19M364 94L371 101M364 26L371 19M296 94L289 101"/><path d="M20 240 Q60 225 100 240 T180 240 T260 240 T340 240 T420 240"/><path d="M0 275 Q40 260 80 275 T160 275 T240 275 T320 275 T400 275"/><path d="M90 232 Q200 190 330 232Z"/><path d="M230 220 L280 120 L330 222"/><path d="M262 156 L280 120 L298 156 L288 150 L280 160 L272 150Z"/><path d="M150 222 Q146 170 166 128"/><path d="M166 128 Q130 110 106 130 Q136 122 166 132Z M166 128 Q200 100 228 122 Q196 118 168 132Z M166 128 Q160 94 136 86 Q156 104 164 130Z M166 128 Q186 90 212 92 Q188 106 168 130Z"/><circle cx="190" cy="214" r="12"/><circle cx="60" cy="80" r="14"/><path d="M40 110 L60 98 L80 110"/><path d="M110 60 Q120 50 130 60 Q140 50 150 60"/>'};
 const svgImg=(a,style)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb}">${style?`<style>${style}</style>`:''}${a.svg}</svg>`);
 const LINE_STYLE='*{fill:none!important;stroke:#2b2f3a!important;stroke-width:3.2px!important;stroke-linejoin:round;stroke-linecap:round;stroke-opacity:1!important}';
+// Character pages: every shape is drawn white with an outline, in order, so shapes in front hide the lines
+// behind them (no eye whites showing through pupils). The white is then made see-through, leaving only the lines.
+const SOLID_STYLE='*{fill:#fff!important;stroke:#2b2f3a!important;stroke-width:3.2px!important;stroke-linejoin:round;stroke-linecap:round;stroke-opacity:1!important;fill-opacity:1!important;opacity:1!important}[fill=none],[fill=none] *{fill:none!important}';
+const lineCache={};
+function lineArt(p){
+  if(p==='island')return Promise.resolve(svgImg(ISLAND_ART,LINE_STYLE));
+  if(lineCache[p])return lineCache[p];
+  return lineCache[p]=new Promise(res=>{const a=art(p),vb=a.vb.split(' ').map(Number),W=1400,H=Math.round(W*vb[3]/vb[2]),i=new Image();
+    i.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(i,0,0,W,H);
+      const im=g.getImageData(0,0,W,H),d=im.data;
+      for(let k=0;k<d.length;k+=4){const a0=d[k+3]/255,l=(d[k]+d[k+1]+d[k+2])/3,ink=a0*Math.min(1,Math.max(0,(255-l)/(255-48)));
+        d[k]=43;d[k+1]=47;d[k+2]=58;d[k+3]=Math.round(ink*255)}
+      g.putImageData(im,0,0);res(c.toDataURL('image/png'))};
+    i.onerror=()=>res(svgImg(a,LINE_STYLE));i.src=svgImg(a,SOLID_STYLE)})}
 const imgCache={};
 function loadImg(src){if(imgCache[src])return imgCache[src];const i=new Image();i.src=src;imgCache[src]=i;return i}
 
@@ -420,14 +434,15 @@ document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('pointerdown
 
 function setPage(p,keep){
   page=p;if(!keep){cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height)}
-  if(p!=='blank')ov.src=svgImg(p==='island'?ISLAND_ART:art(p),LINE_STYLE);
+  if(p!=='blank'){const want=p;lineArt(p).then(src=>{if(page===want){ov.src=src;mask=null}})}
   placeOverlay();mask=null;
 }
 function action(a){
   if(a==='undo')doUndo();
   else if(a==='fresh'){pushUndo();setPage('blank');sfx.whoosh?sfx.whoosh():tone(600,.4,'sine',.07,1400);say('A new page!')}
   else if(a==='pages'){const list=['blank','pip',...friendsMet(),'island'];
-    $('pageGrid').innerHTML=list.map(p=>`<button class="pick" data-page="${p}" aria-label="${p}">${p==='blank'?'<svg viewBox="0 0 40 30"><rect x="1" y="1" width="38" height="28" rx="2" fill="#fff" stroke="#ced4da"/></svg>':`<img src="${svgImg(p==='island'?ISLAND_ART:art(p),LINE_STYLE)}" alt="">`}</button>`).join('');
+    $('pageGrid').innerHTML=list.map(p=>`<button class="pick" data-page="${p}" aria-label="${p}">${p==='blank'?'<svg viewBox="0 0 40 30"><rect x="1" y="1" width="38" height="28" rx="2" fill="#fff" stroke="#ced4da"/></svg>':`<img data-line="${p}" alt="">`}</button>`).join('');
+    $('pageGrid').querySelectorAll('img[data-line]').forEach(im=>lineArt(im.dataset.line).then(src=>im.src=src));
     $('pages').hidden=false;say('Pick a picture to colour!')}
   else if(a==='save')saveToFridge();
   else if(a==='fridge')showFridge();
@@ -473,7 +488,7 @@ $('score').textContent=jar;
 renderTools();renderSide();
 addEventListener('resize',()=>setTimeout(fit,50));
 fit();
-if(location.search.includes('test'))window.__paint={get tool(){return tool},get page(){return page},cv};
+if(location.search.includes('test'))window.__paint={get tool(){return tool},get page(){return page},cv,lineArt,svgImg,art,LINE_STYLE};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
 }
 </script>
