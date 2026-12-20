@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<title>Pip's Beads</title>
+<style>
+/* ---- kid kit (shared look, same in every game) ---- */
+:root{--ink:#1d2b36;--orange:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:linear-gradient(#18214a,#3f4b8c);color:#fff}
+#gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.35);z-index:5;display:grid;place-items:center}
+#gear svg{position:absolute;inset:0;width:100%;height:100%}
+.spark{position:fixed;pointer-events:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid rgba(255,255,255,.9);animation:spark .55s ease-out forwards;z-index:9}
+.spark.palm{border-color:rgba(150,150,170,.45)}
+@keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+.burst{position:fixed;pointer-events:none;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:9;animation:burst .8s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+.pip{width:100%;height:100%;overflow:visible}
+.hop{animation:hop .55s ease-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-35%) scale(1.05,.95)}}
+#panel{position:fixed;inset:0;background:rgba(20,40,60,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto;touch-action:pan-y;color:var(--ink)}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{margin:0 0 4px;font-size:26px}
+.card p{margin:0 0 12px;color:#4a5b68;font-size:15px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opts button{text-align:left;border:2px solid #d6e4ee;background:#f6fafd;border-radius:16px;padding:10px 14px;font:inherit;color:inherit;min-height:44px}
+.opts button b{display:block;font-size:16px}.opts button span{font-size:13px;color:#4a5b68}
+.opts button.on{border-color:var(--orange);background:#fff3ea}
+.card label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.card input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange);flex:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;background:#e7eef4;color:var(--ink)}
+.row button.main{background:var(--orange);color:#fff}
+#backBtn{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.45);z-index:5;border:0;padding:0}
+#backBtn svg{position:absolute;inset:0;width:100%;height:100%}
+#friends{display:flex;gap:1.2vmin;align-items:flex-end;pointer-events:none}
+.fr{width:11vmin;height:11vmin}
+.fr svg{width:100%;height:100%;overflow:visible}
+.fr.hop{animation:hop .55s ease-out 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- beads ---- */
+#jar{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);color:#2b4a5e;border-radius:30px;padding:8px 22px 8px 14px;font-size:30px;font-weight:800;height:64px}
+#jar svg{width:36px;height:36px;color:#ffd23f}
+html,body{background:#f8ecff}
+body{background:linear-gradient(#fdf4ff,#efe2ff)}
+#friends{position:fixed;left:max(92px,calc(env(safe-area-inset-left) + 80px));top:max(14px,env(safe-area-inset-top));height:11vmin}
+#cord{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.bd{position:fixed;transform:translate(-50%,-50%);transition:left .35s cubic-bezier(.3,1.4,.5,1),top .35s cubic-bezier(.3,1.4,.5,1),width .3s,height .3s;filter:drop-shadow(0 .5vmin 0 rgba(0,0,0,.18))}
+.bd svg{width:100%;height:100%;display:block}
+#tray{position:fixed;left:max(2vmin,env(safe-area-inset-left));right:max(2vmin,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:1.4vmin;align-items:center}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:1.1vmin}
+.tb{width:var(--s);height:var(--s);border:0;background:none;padding:0;transition:transform .12s;filter:drop-shadow(0 .5vmin 0 rgba(0,0,0,.15))}
+.tb svg{width:100%;height:100%;pointer-events:none}
+.tb.down{transform:scale(.86)}
+.tb.locked{opacity:.28;filter:grayscale(1)}
+#bar{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:2vmin;align-items:center}
+.btn{width:11vmin;height:11vmin;max-width:96px;max-height:96px;border-radius:3vmin;border:0;background:#fff;box-shadow:0 .8vmin 0 rgba(0,0,0,.14);display:grid;place-items:center;padding:1.6vmin}
+.btn svg{width:100%;height:100%;pointer-events:none}
+.btn.on{box-shadow:0 0 0 .7vmin #9775fa,0 .8vmin 0 rgba(0,0,0,.14)}
+#done{background:#3bb273;box-shadow:0 .8vmin 0 #24834f}
+#done.ready{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.1)}}
+.sheet{position:fixed;inset:0;z-index:8;background:rgba(60,40,90,.6);display:flex;align-items:center;justify-content:center;padding:calc(max(14px,env(safe-area-inset-top)) + 70px) 4vmin 4vmin}
+.sheet[hidden]{display:none}
+.sheet .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(24vmin,200px),1fr));gap:3vmin;width:min(100%,1000px);max-height:100%;overflow:auto;padding:2vmin}
+.piece{aspect-ratio:1;border:0;border-radius:3vmin;background:#fff;box-shadow:0 1vmin 0 rgba(0,0,0,.2);padding:1vmin}
+.piece canvas{width:100%;height:100%}
+#show{position:fixed;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none}
+#show{background:rgba(90,60,140,.35)}
+#show canvas{width:min(70vmin,600px);height:min(70vmin,600px);background:radial-gradient(#fff 60%,#f3e8ff);border-radius:50%;box-shadow:0 2vmin 4vmin rgba(0,0,0,.25);animation:grow .6s cubic-bezier(.3,1.5,.5,1)}
+#show[hidden]{display:none}
+@keyframes grow{from{transform:scale(.3) rotate(-30deg);opacity:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="currentColor" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+<svg id="cord"></svg>
+<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="score">0</span></div>
+<div id="friends"></div>
+<div id="beads"></div>
+<div id="bar">
+  <button class="btn" data-act="len" aria-label="bracelet or necklace"><svg viewBox="0 0 40 40" id="lenIcon"></svg></button>
+  <button class="btn" data-act="undo" aria-label="take one off"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3" fill="none" stroke="#2b2f3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg></button>
+  <button class="btn" data-act="clear" aria-label="start again"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="#2b2f3a" stroke-width="2.2"/><path d="M12 8v8M8 12h8" stroke="#3bb273" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <button class="btn" id="done" data-act="done" aria-label="finish"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="btn" data-act="box" aria-label="jewellery box"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2" fill="#f783ac"/><path d="M3 9l2-4h14l2 4z" fill="#faa2c1"/><rect x="10" y="11" width="4" height="3" rx="1" fill="#ffd43b"/></svg></button>
+</div>
+<div id="tray"><div class="row" id="rowC"></div><div class="row" id="rowS"></div><div class="row" id="rowL1"></div><div class="row" id="rowL2"></div></div>
+<div id="show" hidden></div>
+<div class="sheet" id="boxSheet" hidden><div class="grid" id="boxGrid"></div></div>
+<div id="gear" aria-label="Parent settings (hold)">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#2b4a5e"/>
+    <g fill="#2b4a5e"><rect x="28" y="12" width="8" height="9" rx="2"/><rect x="28" y="43" width="8" height="9" rx="2"/><rect x="12" y="28" width="9" height="8" rx="2"/><rect x="43" y="28" width="9" height="8" rx="2"/>
+    <rect x="28" y="12" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="43" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="12" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="43" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/></g>
+    <circle cx="32" cy="32" r="5" fill="#fff"/>
+    <circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>
+</div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <h2>Parent settings</h2>
+    <p>Tap beads to put them on the string, tap a bead on the string to take it off, and tap the green tick to finish. Plain colour beads are always there. Letter beads and shape beads are found on Pip's Island; once found they can be used as often as your child likes.</p>
+    <label>Child's name: <input id="kidname" maxlength="14" autocomplete="off" style="font:inherit;padding:.3em .5em;border-radius:.4em;border:1px solid #ccc;width:10em"></label>
+    <p style="font-size:.85em;margin-top:.2em">Its letters turn up more often on the island, and Pip reads the name when it is on a necklace.</p>
+    <label><input type="checkbox" id="voice"> Read out loud</label>
+    <div class="row" style="justify-content:flex-start"><button id="emptyBox">Empty the jewellery box</button><button id="allBeads">Give all letter and shape beads</button></div>
+    <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ================= kid kit (same in every game) =================
+const panel=document.getElementById('panel');
+const STORE='tellie-beads';
+const S={len:'b',name:'',voice:true,str:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
+// Friends Pip meets on the island. Once met, they cheer in every game (hop() makes them jump).
+const FRIENDS={
+  tula:{name:'Tula',vb:'-70 -96 156 106',svg:'<ellipse cx="-34" cy="-6" rx="14" ry="9" fill="#7bc96f"/><ellipse cx="28" cy="-6" rx="14" ry="9" fill="#7bc96f"/><circle cx="56" cy="-44" r="24" fill="#9be08a"/><ellipse cx="62" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="64" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="46" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="48" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="70" cy="-38" rx="5" ry="3" fill="#ff8fa0"/><path d="M50 -36 Q58 -30 66 -36" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-62 -14 Q-60 -82 0 -84 Q60 -82 62 -14Z" fill="#2fb48f"/><path d="M-62 -14 H62" stroke="#1f8a6c" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#7fe0c0" stroke-width="4"><path d="M-14 -66 L0 -74 L14 -66 L14 -50 L0 -42 L-14 -50Z"/><path d="M-14 -50 L-30 -42 L-30 -24 M14 -50 L30 -42 L30 -24 M-14 -66 L-32 -64 M14 -66 L32 -64"/></g><g transform="translate(54 -68)"><circle cx="-7" r="5" fill="#ff8fb1"/><circle cx="7" r="5" fill="#ff8fb1"/><circle cy="-7" r="5" fill="#ff8fb1"/><circle cy="7" r="5" fill="#ff8fb1"/><circle r="4" fill="#ffd43b"/></g>'},
+  kiki:{name:'Kiki',vb:'-58 -130 116 140',svg:'<path d="M-6 -4 V6 M10 -4 V6" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/><path d="M-26 -40 Q-40 0 -10 8 Q-30 -10 -26 -40Z" fill="#4dabf7"/><ellipse cx="2" cy="-48" rx="34" ry="44" fill="#ff5c8a"/><ellipse cx="8" cy="-36" rx="20" ry="26" fill="#ffd43b"/><path d="M-28 -60 Q-52 -30 -30 -6 Q-18 -30 -28 -60Z" fill="#4dabf7"/><path d="M-6 -88 Q-16 -116 -2 -122 Q0 -104 4 -92Z" fill="#ffd43b"/><path d="M4 -90 Q6 -122 20 -124 Q14 -104 12 -90Z" fill="#51cf66"/><path d="M-12 -84 Q-32 -104 -22 -114 Q-14 -96 -6 -88Z" fill="#4dabf7"/><ellipse cx="-4" cy="-66" rx="10" ry="11" fill="#fff"/><ellipse cx="18" cy="-68" rx="10" ry="11" fill="#fff"/><ellipse cx="-2" cy="-65" rx="5" ry="6" fill="#22313c"/><ellipse cx="20" cy="-67" rx="5" ry="6" fill="#22313c"/><path d="M30 -60 Q50 -58 44 -40 Q38 -50 28 -50Z" fill="#ff922b"/><ellipse cx="-12" cy="-52" rx="6" ry="4" fill="#ffd1dc"/>'},
+  momo:{name:'Momo',vb:'-56 -136 112 146',svg:'<ellipse cx="-14" cy="-96" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(-12 -14 -96)"/><ellipse cx="-14" cy="-96" rx="5" ry="24" fill="#ffc9d6" transform="rotate(-12 -14 -96)"/><ellipse cx="16" cy="-98" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(10 16 -98)"/><ellipse cx="16" cy="-98" rx="5" ry="24" fill="#ffc9d6" transform="rotate(10 16 -98)"/><ellipse cx="-18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><path d="M-40 -44 Q-44 -76 -20 -78 Q0 -90 20 -78 Q44 -76 40 -44 Q46 -14 22 -8 Q0 -2 -22 -8 Q-46 -14 -40 -44Z" fill="#f8f9fa" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="-10" cy="-56" rx="7" ry="8" fill="#22313c"/><ellipse cx="12" cy="-56" rx="7" ry="8" fill="#22313c"/><circle cx="-8" cy="-59" r="2.5" fill="#fff"/><circle cx="14" cy="-59" r="2.5" fill="#fff"/><ellipse cx="1" cy="-46" rx="5" ry="3.5" fill="#ff8fa0"/><path d="M-6 -40 Q1 -34 8 -40" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-24" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><ellipse cx="26" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><circle cx="-38" cy="-26" r="11" fill="#74c0fc"/><circle cx="38" cy="-26" r="11" fill="#74c0fc"/><polygon points="38,-58 42,-48 52,-47 44,-41 47,-31 38,-36 29,-31 32,-41 24,-47 34,-48" fill="#ffd43b"/>'},
+  fizz:{name:'Fizz',vb:'-74 -132 170 140',svg:'<g transform="scale(-1 1)"><g transform="translate(-14 -86) rotate(-28)"><path d="M0 0 Q-10 -34 -34 -30 Q-26 -18 -30 -6 Q-16 -8 0 6Z" fill="#d0bfff" stroke="#f06595" stroke-width="3" stroke-linejoin="round"/></g> <path d="M-26 -46 Q-66 -34 -84 -60 Q-70 -14 -20 -16Z" fill="#5c9dff"/> <g fill="#f06595"><path d="M-84 -60 L-92 -76 L-74 -66Z"/><path d="M-44 -60 L-52 -76 L-34 -72Z"/><path d="M-34 -80 L-32 -98 L-20 -86Z"/><path d="M-44 -38 L-58 -48 L-42 -52Z"/></g> <ellipse cx="-16" cy="-7" rx="17" ry="10" fill="#3b6fd1"/><ellipse cx="18" cy="-7" rx="17" ry="10" fill="#3b6fd1"/> <ellipse cy="-48" rx="42" ry="42" fill="#5c9dff"/><ellipse cx="10" cy="-38" rx="24" ry="26" fill="#dbeaff"/> <path d="M-6 -50 Q10 -45 26 -50 M-6 -38 Q10 -33 26 -38 M-6 -26 Q10 -21 26 -26" stroke="#3b6fd1" stroke-opacity=".35" stroke-width="2.5" fill="none"/> <ellipse cx="28" cy="-50" rx="9" ry="6" fill="#4a86e8"/> <ellipse cx="14" cy="-86" rx="32" ry="28" fill="#5c9dff"/><ellipse cx="38" cy="-80" rx="20" ry="15" fill="#5c9dff"/> <g fill="#f06595"><path d="M-2 -108 L2 -126 L10 -110Z"/><path d="M16 -112 L24 -128 L28 -110Z"/></g> <ellipse cx="6" cy="-90" rx="9" ry="10" fill="#fff"/><ellipse cx="26" cy="-92" rx="9" ry="10" fill="#fff"/> <ellipse cx="8.5" cy="-89" rx="4.5" ry="5.5" fill="#22313c"/><ellipse cx="28.5" cy="-91" rx="4.5" ry="5.5" fill="#22313c"/> <circle cx="50" cy="-85" r="2.4" fill="#2f5bb0"/><ellipse cx="14" cy="-75" rx="6" ry="4" fill="#ff8fa0" opacity=".7"/> <path d="M33 -74 Q40 -66 47 -74" stroke="#22313c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'}
+};
+function friendsMet(){const f=((loadProg().island||{}).friends)||{};return Object.keys(FRIENDS).filter(k=>f[k]).sort((a,b)=>f[a]-f[b])}
+const friendSVG=k=>`<svg viewBox="${FRIENDS[k].vb}" aria-hidden="true">${FRIENDS[k].svg}</svg>`;
+function renderFriends(){const el=document.getElementById('friends');if(el)el.innerHTML=friendsMet().map(k=>`<div class="fr" data-f="${k}">${friendSVG(k)}</div>`).join('')}
+function cheer(){document.querySelectorAll('#friends .fr').forEach((f,i)=>{f.classList.remove('hop');void f.offsetWidth;setTimeout(()=>f.classList.add('hop'),i*90)})}
+
+let ac=null;
+function audio(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+}
+function tone(f,dur,type,vol,to,delay){
+  if(!ac)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+}
+const sfx={
+  pop(){tone(700+Math.random()*400,.06,'sine',.04)},
+  good(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.13,null,i*.08))},
+  soft(){tone(330,.25,'sine',.1,260)},
+  whoosh(){tone(600,.4,'sine',.07,1400)}
+};
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&/samantha|ava|allison|nicky/i.test(v.name))||vs.find(v=>/^en[-_]/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function say(text,queue){
+  if(!S.voice)return;
+  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-US';u.rate=.9;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+function sparkle(x,y,palm){const d=document.createElement('div');d.className='spark'+(palm?' palm':'');d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),600)}
+function burst(x,y,n){
+  for(let i=0;i<(n||12);i++){const a=i/(n||12)*Math.PI*2,r=90+Math.random()*80,d=document.createElement('div');d.className='burst';
+    d.innerHTML='<svg viewBox="0 0 100 100" style="width:100%;height:100%;color:'+(i%2?'#ffd23f':'#ff8fb1')+'"><use href="#star"/></svg>';
+    d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');
+    document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
+}
+// One action per burst of fingers; palms and edge-resting thumbs ignored.
+let lastAct=0;
+// opts.chords: every finger counts (music); opts.quiet: no pop sound.
+function onKidPress(handler,opts){
+  opts=opts||{};
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden||e.target.closest('#gear,#backBtn'))return;
+    e.preventDefault();audio();
+    const size=Math.max(e.width||0,e.height||0);
+    const edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
+    const palm=size>110||edge;
+    sparkle(e.clientX,e.clientY,palm);
+    if(palm)return;
+    if(!opts.quiet)sfx.pop();
+    const now=performance.now();if(!opts.chords){if(now-lastAct<180)return;lastAct=now}
+    handler(e);
+  },{passive:false});
+}
+for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
+// Parent gate: hold the gear 1.5 s.
+const gear=document.getElementById('gear'),ring=gear.querySelector('.ring');let gateRaf=null;
+gear.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+  const tick=()=>{const k=(performance.now()-t0)/1500;ring.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+    if(k>=1){stopGate();openPanel()}else gateRaf=requestAnimationFrame(tick)};gateRaf=requestAnimationFrame(tick)});
+function stopGate(){if(gateRaf)cancelAnimationFrame(gateRaf);gateRaf=null;ring.style.strokeDashoffset=188.5}
+for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListener(ev,stopGate);
+function openPanel(){try{speechSynthesis.cancel()}catch(e){}syncPanel();panel.hidden=false}
+document.getElementById('home').addEventListener('pointerup',()=>{try{speechSynthesis.cancel()}catch(e){}location.href='../../'});
+const pip=document.getElementById('pip');
+function hop(){if(pip){pip.classList.remove('hop');void pip.getBoundingClientRect();pip.classList.add('hop')}cheer()}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+renderFriends();
+// Back to the island (or home): hold 0.8 s so a stray palm doesn't leave the game.
+const FROM=(()=>{try{return sessionStorage.getItem('tellie-from')}catch(e){return null}})();
+if(typeof NO_BACK==='undefined'){
+  const toIsland=FROM==='island',b=document.createElement('button');b.id='backBtn';b.setAttribute('aria-label',toIsland?'back to the island':'home');
+  b.innerHTML=`<svg viewBox="0 0 64 64">${toIsland
+    ?'<ellipse cx="32" cy="46" rx="20" ry="6" fill="#f2d49b"/><path d="M30 46 Q30 32 35 22" stroke="#a0703d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M35 22 Q24 16 18 24 Q26 21 35 24Z M35 22 Q46 14 50 22 Q42 20 35 24Z M35 22 Q33 12 26 12 Q32 16 34 23Z" fill="#3fb34f"/>'
+    :'<path d="M18 32 L32 19 L46 32 V46 H18Z" fill="#2b4a5e"/><rect x="28" y="36" width="8" height="10" fill="#fff"/>'}<circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>`;
+  document.body.appendChild(b);
+  const r=b.querySelector('.ring');let raf=null;
+  const stopB=()=>{if(raf)cancelAnimationFrame(raf);raf=null;r.style.strokeDashoffset=188.5};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+    const tick=()=>{const k=(performance.now()-t0)/800;r.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+      if(k>=1){stopB();try{speechSynthesis.cancel()}catch(e){}location.href=toIsland?'../island/':'../../'}else raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stopB);
+}
+// ================= beads =================
+const keep=()=>{S.str=str;save()};
+const $=id=>document.getElementById(id);
+const COLORS=[['#ff6b6b','red'],['#ff922b','orange'],['#ffd43b','yellow'],['#51cf66','green'],['#20c997','turquoise'],['#339af0','blue'],['#845ef7','purple'],['#f783ac','pink'],['#ffffff','white'],['#343a40','black']];
+const SHAPES={star:['#fcc419','star'],heart:['#f06595','heart'],flower:['#cc5de8','flower'],moon:['#4dabf7','moon'],fish:['#ff922b','fish']};
+const LETTER_COL=['#e03131','#f08c00','#2f9e44','#1971c2','#7048e8','#c2255c'];
+const LENS={b:10,n:16};
+const BOX='tellie-beads-box';
+let str=[],busy=false,primed=false;
+
+// ---------- what has been found on the island ----------
+const have=()=>{const b=loadProg().beads||{};return{letters:b.letters||{},shapes:b.shapes||{}}};
+
+// ---------- bead pictures ----------
+function beadSVG(code){
+  const [k,v]=code.split(':');
+  if(k==='c'){const dark=v==='#343a40',light=v==='#ffffff';return`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="${v}" stroke="${light?'#d0c4e8':'rgba(0,0,0,.18)'}" stroke-width="2"/>
+    <ellipse cx="13.5" cy="12.5" rx="5.5" ry="3.6" fill="#fff" opacity="${dark?.35:.55}" transform="rotate(-30 13.5 12.5)"/></svg>`}
+  if(k==='l'){const c=LETTER_COL[(v.charCodeAt(0)-65)%LETTER_COL.length];return`<svg viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="8" fill="#fffdf5" stroke="#d8cfc0" stroke-width="2"/>
+    <text x="20" y="21" font-family="ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',system-ui,sans-serif" font-weight="800" font-size="25" text-anchor="middle" dominant-baseline="central" fill="${c}">${v}</text></svg>`}
+  const [c]=SHAPES[v],hl='<ellipse cx="14" cy="13" rx="4" ry="2.6" fill="#fff" opacity=".5" transform="rotate(-30 14 13)"/>';
+  const P={star:'<path d="M20 2.5l5.2 10.8 11.8 1.6-8.6 8.3 2.1 11.8L20 29.4l-10.5 5.6 2.1-11.8L3 14.9l11.8-1.6z"/>',
+    heart:'<path d="M20 35C8 26 3 19.5 3 13a8.5 8.5 0 0 1 17-2.5A8.5 8.5 0 0 1 37 13c0 6.5-5 13-17 22z"/>',
+    flower:'<g>'+[0,72,144,216,288].map(a=>`<circle cx="${20+Math.cos(a*Math.PI/180-1.57)*10}" cy="${20+Math.sin(a*Math.PI/180-1.57)*10}" r="8.5"/>`).join('')+'</g>',
+    moon:'<path d="M27 4a16 16 0 1 0 9 26A13 13 0 0 1 27 4z"/>',
+    fish:'<path d="M3 20c6-9 17-11 25-5l8-6v22l-8-6C20 31 9 29 3 20z"/>'}[v];
+  const center=v==='flower'?'<circle cx="20" cy="20" r="6" fill="#ffe066"/>':v==='fish'?'<circle cx="11" cy="18" r="2.2" fill="#222"/>':'';
+  return`<svg viewBox="0 0 40 40"><g fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width="1.5">${P}</g>${center}${hl}</svg>`}
+function beadName(code){const [k,v]=code.split(':');return k==='c'?COLORS.find(c=>c[0]===v)[1]:k==='l'?v:SHAPES[v][1]}
+
+// ---------- the tray ----------
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+function renderTray(){
+  const h=have(),s=Math.min(innerWidth/15.5,(innerHeight*.45)/4.9,86);
+  $('tray').style.setProperty('--s',s+'px');
+  $('rowC').innerHTML=COLORS.map(([c])=>`<button class="tb" data-b="c:${c}">${beadSVG('c:'+c)}</button>`).join('');
+  $('rowS').innerHTML=Object.keys(SHAPES).map(k=>`<button class="tb${h.shapes[k]?'':' locked'}" data-b="s:${k}">${beadSVG('s:'+k)}</button>`).join('');
+  const L=LETTERS.map(l=>`<button class="tb${h.letters[l]?'':' locked'}" data-b="l:${l}">${beadSVG('l:'+l)}</button>`);
+  $('rowL1').innerHTML=L.slice(0,13).join('');$('rowL2').innerHTML=L.slice(13).join('');
+}
+
+// ---------- the string: a sagging cord with beads packed from the left ----------
+let geo=null;
+function layout(){
+  const W=innerWidth,Hh=innerHeight,top=Math.max(14,0)+96,trayH=$('tray').getBoundingClientRect().height,barH=Math.min(Hh*.11,96);
+  const free=Hh-trayH-40-barH-top-30;
+  const y0=top+free*.28,sag=free*.55,x0=W*.06,x1=W*.94;
+  $('bar').style.top=(top+free+12)+'px';
+  // sample the curve so beads can be placed by distance along it
+  const pts=[];let L=0,prev=null;
+  for(let i=0;i<=200;i++){const t=i/200,x=(1-t)*(1-t)*x0+2*(1-t)*t*(W/2)+t*t*x1,y=(1-t)*(1-t)*y0+2*(1-t)*t*(y0+sag*2)+t*t*y0;
+    if(prev)L+=Math.hypot(x-prev[0],y-prev[1]);pts.push([x,y,L]);prev=[x,y]}
+  const n=LENS[S.len||'b'],size=Math.min((L-60)/n,Hh*.11,96);
+  geo={pts,L,size,n,x0,x1,y0};
+  const d=`M${x0} ${y0} Q${W/2} ${y0+sag*2} ${x1} ${y0}`;
+  $('cord').innerHTML=`<path d="${d}" fill="none" stroke="#c9a46a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="${x0}" cy="${y0}" r="9" fill="#a07a43"/><circle cx="${x1}" cy="${y0}" r="9" fill="#a07a43"/>`;
+  $('lenIcon').innerHTML=S.len==='n'?'<ellipse cx="20" cy="18" rx="14" ry="16" fill="none" stroke="#9775fa" stroke-width="3"/><circle cx="20" cy="34" r="4" fill="#f06595"/>'
+    :'<circle cx="20" cy="20" r="9" fill="none" stroke="#9775fa" stroke-width="3"/><circle cx="20" cy="29" r="3.5" fill="#f06595"/>';
+  placeBeads();
+}
+function at(dist){const p=geo.pts;let i=1;while(i<p.length-1&&p[i][2]<dist)i++;const a=p[i-1],b=p[i],k=(dist-a[2])/((b[2]-a[2])||1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
+const beadEls=[];
+function placeBeads(){
+  const box=$('beads'),s=geo.size,start=(geo.L-geo.n*s)/2;
+  while(beadEls.length>str.length)beadEls.pop().remove();
+  str.forEach((code,i)=>{let el=beadEls[i];
+    if(!el||el.dataset.code!==code){if(el)el.remove();el=document.createElement('div');el.className='bd';el.dataset.code=code;el.innerHTML=beadSVG(code);
+      if(lastFrom&&i===str.length-1){el.style.left=lastFrom[0]+'px';el.style.top=lastFrom[1]+'px'}
+      box.appendChild(el);beadEls[i]=el;void el.offsetWidth}
+    const [x,y]=at(start+(i+.5)*s);el.dataset.i=i;el.style.width=el.style.height=(s*.96)+'px';el.style.left=x+'px';el.style.top=y+'px'});
+  lastFrom=null;
+  $('done').classList.toggle('ready',str.length===geo.n);
+}
+let lastFrom=null;
+
+// ---------- playing ----------
+const NOTES=[523,587,659,698,784,880,988,1047,1175,1319,1397,1568,1760,1976,2093,2349];
+function addBead(code,el){
+  if(str.length>=geo.n){tone(260,.15,'sine',.08);say('It is full! Tap the green tick to finish.');$('done').classList.add('ready');return}
+  const r=el.getBoundingClientRect();lastFrom=[r.left+r.width/2,r.top+r.height/2];
+  str.push(code);placeBeads();tone(NOTES[(str.length-1)%NOTES.length],.14,'triangle',.08);
+  say(beadName(code));keep();
+}
+function removeAt(i){if(i<0||i>=str.length)return;str.splice(i,1);beadEls.splice(i,1)[0].remove();placeBeads();tone(330,.12,'sine',.08,220);save()}
+async function finish(){
+  if(str.length<3){tone(260,.15,'sine',.08);say(str.length?'Put on some more beads!':'Tap the beads to put them on the string!');return}
+  busy=true;sfx.good();hop();
+  const piece={len:S.len||'b',beads:str.slice(),t:Date.now()};
+  const box=loadBox();box.unshift(piece);while(box.length>24)box.pop();try{localStorage[BOX]=JSON.stringify(box)}catch(e){}
+  const c=drawPiece(piece,600);$('show').innerHTML='';$('show').appendChild(c);$('show').hidden=false;
+  for(let i=0;i<8;i++)setTimeout(()=>burst(innerWidth*(.3+Math.random()*.4),innerHeight*(.3+Math.random()*.4),8),i*120);
+  const letters=str.filter(b=>b[0]==='l').map(b=>b[2]).join(''),name=(S.name||'').toUpperCase().replace(/[^A-Z]/g,'');
+  const kind=piece.len==='n'?'necklace':'bracelet';
+  if(name&&letters.includes(name))say('It says '+S.name+'! What a beautiful '+kind+'!');
+  else if(letters.length>=2)say(letters.split('').join(', ')+'. What a beautiful '+kind+'!');
+  else say('What a beautiful '+kind+'!');
+  addStars(1);saveProg(p=>{const b=p.beads=p.beads||{};b.made=(b.made||0)+1});
+  await wait(3200);$('show').hidden=true;str=[];beadEls.splice(0).forEach(e=>e.remove());placeBeads();keep();busy=false;
+}
+function loadBox(){try{return JSON.parse(localStorage[BOX]||'[]')}catch(e){return[]}}
+// a finished piece drawn as a loop of beads, for the show and the jewellery box
+const imgs={};
+function beadImg(code){if(imgs[code])return imgs[code];const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(beadSVG(code).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" '));return imgs[code]=i}
+function drawPiece(p,S0){
+  const c=document.createElement('canvas');c.width=c.height=S0;const x=c.getContext('2d'),n=Math.max(p.beads.length,LENS[p.len]*.7),R=S0*(p.len==='n'?.4:.3),s=Math.min(S0*.15,2*Math.PI*R/n*.98);
+  const draw=()=>{x.clearRect(0,0,S0,S0);x.strokeStyle='#c9a46a';x.lineWidth=S0*.008;x.beginPath();
+    if(p.len==='n')x.ellipse(S0/2,S0/2,R*.85,R,0,0,7);else x.arc(S0/2,S0/2,R,0,7);x.stroke();
+    p.beads.forEach((b,i)=>{const a=Math.PI/2+(i-(p.beads.length-1)/2)*(2*Math.PI/n),bx=S0/2+Math.cos(a)*(p.len==='n'?R*.85:R),by=S0/2+Math.sin(a)*R;
+      const im=beadImg(b);if(im.complete)x.drawImage(im,bx-s/2,by-s/2,s,s)})};
+  draw();Promise.all(p.beads.map(b=>beadImg(b).decode?.().catch(()=>{}))).then(draw);return c}
+function openBox(){
+  const box=loadBox();$('boxGrid').innerHTML='';
+  if(!box.length){say('The jewellery box is empty. Make a necklace!');return}
+  for(const p of box){const b=document.createElement('button');b.className='piece';b.appendChild(drawPiece(p,300));$('boxGrid').appendChild(b)}
+  $('boxSheet').hidden=false;say('Your jewellery box!')}
+
+onKidPress(e=>{
+  if(!primed){primed=true;say('Tap the beads to put them on the string!');return}
+  if(!$('boxSheet').hidden){$('boxSheet').hidden=true;return}
+  if(busy)return;
+  const t=e.target.closest('[data-b],[data-act],.bd');if(!t)return;
+  t.classList.add('down');setTimeout(()=>t.classList.remove('down'),120);
+  if(t.classList.contains('bd'))return removeAt(+t.dataset.i);
+  if(t.dataset.b){if(t.classList.contains('locked')){const [k,v]=t.dataset.b.split(':');say(k==='l'?'Find the letter '+v+' on the island!':'Find the '+SHAPES[v][1]+' bead on the island!');return}
+    return addBead(t.dataset.b,t)}
+  const a=t.dataset.act;
+  if(a==='undo'){if(str.length)removeAt(str.length-1);else tone(260,.1,'sine',.06)}
+  else if(a==='clear'){if(str.length){str=[];beadEls.splice(0).forEach(el=>el.remove());placeBeads();keep();sfx.whoosh?.()}}
+  else if(a==='done')finish();
+  else if(a==='box')openBox();
+  else if(a==='len'){S.len=S.len==='n'?'b':'n';while(str.length>LENS[S.len]){str.pop();beadEls.pop()?.remove()}keep();layout();say(S.len==='n'?'Necklace':'Bracelet')}
+},{quiet:true});
+
+// ---------- parent panel ----------
+function syncPanel(){$('voice').checked=S.voice;$('kidname').value=S.name||''}
+$('voice').addEventListener('change',e=>{S.voice=e.target.checked;save()});
+$('kidname').addEventListener('input',e=>{S.name=e.target.value.trim();save()});
+$('emptyBox').addEventListener('click',()=>{localStorage.removeItem(BOX);$('emptyBox').textContent='Emptied'});
+$('allBeads').addEventListener('click',()=>{saveProg(p=>{const b=p.beads=p.beads||{};b.letters=b.letters||{};b.shapes=b.shapes||{};for(const l of LETTERS)b.letters[l]=b.letters[l]||Date.now();for(const k in SHAPES)b.shapes[k]=b.shapes[k]||Date.now()});renderTray();$('allBeads').textContent='Done'});
+$('close').addEventListener('click',()=>{panel.hidden=true;audio();renderTray();layout()});
+$('gear').addEventListener('pointerdown',syncPanel);
+
+$('score').textContent=jar;
+str=(S.str||[]).filter(Boolean);
+renderTray();layout();
+addEventListener('resize',()=>{renderTray();layout()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderTray()}});
+if(location.search.includes('test'))window.__beads={get str(){return str},S,finish,addBead,renderTray,layout,drawPiece,beadSVG};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

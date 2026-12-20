@@ -35,6 +35,11 @@ Games:
   pictures; drag them in and they click into place. Grows from 4 to 20 pieces. An
   optional "turned pieces" mode starts pieces turned around; tap a piece to turn it,
   or hold it with one finger and twist with a second.
+- **Pip's Beads** — tap beads onto a string to make a bracelet or a necklace, tap the
+  tick to finish it and it goes into a jewellery box. Plain colour beads are always
+  there; letter beads (A–Z) and shape beads are found lying around the island (a new
+  handful every day, the child's name letters first). Pip says each bead and reads
+  the letters on a finished piece.
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
   meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
   log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,
@@ -51,7 +56,7 @@ Games:
 
 Pip's Island is the way in. The other games are hidden on the island (Moon's
 lantern, the Counting Bridge's stepping stones over the stream, a picnic blanket of cards, a giant calculator,
-Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel, a jigsaw table); finding one opens it and adds it to the home
+Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel, a jigsaw table, a bead stall); finding one opens it and adds it to the home
 screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
 along and cheer in every game. In any game, hold the button in the top-left corner
 to go back to the island.

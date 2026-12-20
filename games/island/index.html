@@ -413,7 +413,7 @@ const HM=(()=>{
 
 // ---------- special places ----------
 const at=(x,z,dy)=>new V3(x,H(x,z)+(dy||0),z);
-const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
+const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[-20,-22],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
   flag0:[34,40],flag1:[-40,12],flag2:[40,-20],castle:[-6,-52],ball:[-51,-2],
   // friends' projects: a workshop (w_) and three things to find for each
   w_raft:[-44,35],q_log:[-52,22],q_leaf:[-31,31],q_rope:[-54,10],
@@ -741,6 +741,14 @@ const HIDDEN={
   maze:{name:'Pip’s Maze Book',say:'the maze book',build:g=>{part(g,new THREE.CylinderGeometry(.12,.18,1.2,6),lam('#7a5236'),[0,.6,0]);box(g,1.3,.1,1,'#7a5236',[0,1.25,0],[-.4,0,0]);
     box(g,.6,.05,.85,'#fffaf0',[-.31,1.33,.02],[-.4,0,.12]);box(g,.6,.05,.85,'#fffaf0',[.31,1.33,.02],[-.4,0,-.12]);
     part(g,new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#ffd43b',emissive:'#806000'}),[0,2.3,0])}},
+  beads:{name:'Pip’s Beads',say:'the bead stall',build:g=>{const wood='#a0703d';
+    for(const [x,z] of[[-1.1,-.6],[1.1,-.6],[-1.1,.6],[1.1,.6]])box(g,.14,.75,.14,wood,[x,.38,z]);box(g,2.6,.14,1.5,wood,[0,.8,0]);
+    for(const x of[-1.2,1.2])box(g,.12,2.6,.12,wood,[x,1.3,-.65]);
+    ['#ff6b6b','#ffffff','#ff6b6b','#ffffff','#ff6b6b'].forEach((c,i)=>box(g,.52,.08,1.7,c,[-1.04+i*.52,2.6,-.1],[.35,0,0]));
+    const cols=['#ff6b6b','#ffd43b','#51cf66','#339af0','#845ef7','#f783ac'];
+    for(let k=0;k<3;k++)for(let j=0;j<6;j++)part(g,new THREE.SphereGeometry(.11,8,6),lam(cols[(j+k)%6]),[-.7+k*.7,2.35-j*.22,-.6]);
+    for(let j=0;j<7;j++)part(g,new THREE.SphereGeometry(.13,8,6),lam(cols[j%6]),[-.8+j*.27,.93,.2+Math.sin(j)*.15]);
+    box(g,.3,.3,.3,'#fffdf5',[.7,1.02,-.25],[0,.4,0])}},
   jigsaw:{name:'Pip’s Jigsaw',say:'the jigsaw table',build:g=>{const wood='#a0703d';
     for(const [x,z] of[[-1,-.7],[1,-.7],[-1,.7],[1,.7]])box(g,.16,.8,.16,wood,[x,.4,z]);box(g,2.5,.14,1.8,wood,[0,.86,0]);
     [['#74c0fc',-.45,-.32],['#ffd43b',.45,-.32],['#69db7c',-.45,.32]].forEach(([c,x,z])=>box(g,.86,.06,.6,c,[x,.96,z]));
@@ -949,6 +957,61 @@ function updateQuests(dt,time){
         pos.setXYZ(0,a.x,a.y,a.z);pos.setXYZ(1,b.x,b.y+ks.parts.paper.children[0].position.y,b.z);pos.needsUpdate=true}}}
 }
 refreshQuests();
+
+// ---------- beads to collect for Pip's Beads: a handful lie around the island each day ----------
+// Letters not found yet come first (the child's name from the bead game's settings before others), then shape beads.
+// Pip picks one up just by walking close. Found letters and shapes are kept in progress.beads.
+const BEAD_SHAPES={star:['#fcc419','M20 2.5l5.2 10.8 11.8 1.6-8.6 8.3 2.1 11.8L20 29.4l-10.5 5.6 2.1-11.8L3 14.9l11.8-1.6z'],
+  heart:['#f06595','M20 35C8 26 3 19.5 3 13a8.5 8.5 0 0 1 17-2.5A8.5 8.5 0 0 1 37 13c0 6.5-5 13-17 22z'],
+  flower:['#cc5de8',null],moon:['#4dabf7','M27 4a16 16 0 1 0 9 26A13 13 0 0 1 27 4z'],fish:['#ff922b','M3 20c6-9 17-11 25-5l8-6v22l-8-6C20 31 9 29 3 20z']};
+const LETTER_COL=['#e03131','#f08c00','#2f9e44','#1971c2','#7048e8','#c2255c'];
+function beadTexture(code){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.scale(3.2,3.2);
+  const [k,v]=code.split(':');x.lineWidth=1.6;x.strokeStyle='rgba(0,0,0,.25)';
+  if(k==='l'){x.fillStyle='#fffdf5';x.beginPath();x.roundRect(3,3,34,34,8);x.fill();x.stroke();
+    x.fillStyle=LETTER_COL[(v.charCodeAt(0)-65)%LETTER_COL.length];x.font='800 25px ui-rounded,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(v,20,21.5)}
+  else{const [col,d]=BEAD_SHAPES[v];x.fillStyle=col;
+    if(d){const p=new Path2D(d);x.fill(p);x.stroke(p)}else{for(let i=0;i<5;i++){const a=i*1.2566-1.57;x.beginPath();x.arc(20+Math.cos(a)*10,20+Math.sin(a)*10,8.5,0,7);x.fill();x.stroke()}x.fillStyle='#ffe066';x.beginPath();x.arc(20,20,6,0,7);x.fill()}
+    x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.ellipse(14,13,4,2.6,-.5,0,7);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const beads={list:[]};
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function setupBeads(){
+  for(const b of beads.list)scene.remove(b.sp);beads.list=[];
+  const pr=loadProg(),bd=pr.beads||{},found={...(bd.letters||{})},shapes={...(bd.shapes||{})},day=dayKey(),today=bd.day===day?bd.today||[]:[];
+  let seed=[...day].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%2147483647,7)||7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  // where beads may lie: open land, away from water, places and the hedge maze
+  const spots=[];
+  for(let x=-54;x<=54;x+=3)for(let z=-54;z<=54;z+=3){const h=H(x,z);if(h<.5||h>14)continue;const e=1.2,sl=Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e);
+    if(sl>.5||STREAM.near(x,z).d<3.5||HM.inside(x,z,1.5)||nearPlace(x,z,4.5))continue;spots.push([x,z])}
+  let name='';try{name=(JSON.parse(localStorage['tellie-beads']||'{}').name||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){}
+  const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),want=[],add=c=>{if(!want.includes(c))want.push(c)};
+  for(const l of name)if(!found[l])add('l:'+l);
+  const missL=ABC.filter(l=>!found[l]).sort(()=>rnd()-.5),missS=Object.keys(BEAD_SHAPES).filter(k=>!shapes[k]).sort(()=>rnd()-.5);
+  while(want.length<10&&(missL.length||missS.length)){if(missS.length&&(want.length%4===2||!missL.length))add('s:'+missS.shift());else add('l:'+missL.shift())}
+  while(want.length<10)want.push(rnd()<.75?'l:'+ABC[Math.floor(rnd()*26)]:'s:'+Object.keys(BEAD_SHAPES)[Math.floor(rnd()*5)]);
+  // spread them out: each next spot is the one farthest from those already used
+  const used=[];
+  want.forEach((code,i)=>{let best=null,bd2=-1;for(let t=0;t<60;t++){const p=spots[Math.floor(rnd()*spots.length)];const d=used.length?Math.min(...used.map(u=>Math.hypot(u[0]-p[0],u[1]-p[1]))):99;if(d>bd2){bd2=d;best=p}}
+    used.push(best);if(today.includes(i))return;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:beadTexture(code),transparent:true}));sp.scale.setScalar(1.7);sp.renderOrder=6;
+    sp.position.set(best[0],groundY(best[0],best[1])+1,best[1]);scene.add(sp);beads.list.push({sp,code,i,x:best[0],z:best[1],ph:rnd()*6})});
+}
+function updateBeads(dt,time){
+  for(const b of beads.list){
+    if(b.gone!==undefined){b.gone+=dt;b.sp.position.y+=dt*4;b.sp.material.opacity=Math.max(0,1-b.gone*1.6);b.sp.scale.setScalar(1.7+b.gone);if(b.gone>.7){scene.remove(b.sp);b.dead=true}continue}
+    b.sp.position.y=groundY(b.x,b.z)+1+Math.sin(time*2+b.ph)*.18;b.sp.material.rotation=Math.sin(time*1.3+b.ph)*.25;
+    if(Math.hypot(P.pos.x-b.x,P.pos.z-b.z)<1.9)pickBead(b)}
+  if(beads.list.some(b=>b.dead))beads.list=beads.list.filter(b=>!b.dead);
+}
+function pickBead(b){
+  b.gone=0;const [k,v]=b.code.split(':');let isNew=false;
+  saveProg(p=>{const bd=p.beads=p.beads||{};const day=dayKey();if(bd.day!==day){bd.day=day;bd.today=[]}bd.today.push(b.i);
+    const bag=k==='l'?(bd.letters=bd.letters||{}):(bd.shapes=bd.shapes||{});if(!bag[v]){bag[v]=Date.now();isNew=true}});
+  tone(988,.1,'triangle',.08);tone(1319,.16,'triangle',.07,null,.08);burstAt(b.sp.position.clone(),10);
+  if(isNew){addStars(1);say(k==='l'?'You found the letter '+v+'!':'You found a '+v+' bead!')}else say(k==='l'?v+'!':v+'!');
+}
+setupBeads();
 
 addSpot('map',PLACES.map,'🗺️','#c08552',()=>startHunt(),g=>{
   const post=new THREE.Mesh(new THREE.BoxGeometry(.3,2.4,.3),lam('#8b5a3c'));post.position.y=1.2;g.add(post);
@@ -1360,14 +1423,14 @@ function frame(now){
   for(const s of spots){if(!s.g.visible)continue;s.icon.position.y=4.6+Math.sin(time*2.5+s.g.position.x)*.25;s.ring.material.opacity=.45+Math.sin(time*3)*.3;
     if(s.g.userData.spin)s.g.userData.spin.rotation.y+=dt;if(s.g.userData.cloth)s.g.userData.cloth.rotation.y=Math.sin(time*3)*.25;}
   if(tapRing.visible){tapT+=dt;const k=Math.min(1,tapT/.9);drapeTap(tapSize*(.7+.45*(1-(1-k)*(1-k))));tapRing.material.opacity=Math.max(0,1-k*k);if(tapT>.9)tapRing.visible=false}
-  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateQuests(dt,time);updateToys(dt);
+  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateQuests(dt,time);updateBeads(dt,time);updateToys(dt);
   if(!hedgeWon){const c=HM.cellOf(P.pos.x,P.pos.z);if(c&&c[0]===HM.goal[0]&&c[1]===HM.goal[1]){hedgeWon=true;sfx.good();addStars(3);burstAt(P.pos,18);banner('🌿 You found the way through the maze!');
     saveProg(p=>{const s=p.island=p.island||{};s.hedge=(s.hedge||0)+1})}}
   for(const k in homes)if(homes[k].visible){const ha=homes[k].userData.anim;if(ha){ha(0,false,dt,time);continue}homes[k].position.y=homes[k].userData.baseY+Math.abs(Math.sin(time*2+k.length))*.12}
   if(!mg||mg==='map')renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H,Hbase,zoneAt,PLACES,scene,renderer,HIDDEN,quest,QUESTS,activeQuest,refreshQuests,get amb(){return amb},castle,ball,castleSpot,ballSpot,hintSparks,get idleT(){return idleT}};
+if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H,Hbase,zoneAt,PLACES,scene,renderer,HIDDEN,beads,setupBeads,quest,QUESTS,activeQuest,refreshQuests,get amb(){return amb},castle,ball,castleSpot,ballSpot,hintSparks,get idleT(){return idleT}};
 $('score').textContent=jar;
 setHuntVisibility();
 renderer.render(scene,camera);$('loading').classList.add('gone');

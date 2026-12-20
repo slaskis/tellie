@@ -105,7 +105,8 @@ const GAMES=[
   {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'},
   {id:'maze',name:'Pip\'s Maze Book',icon:'games/maze/icon.png'},
   {id:'paint',name:'Pip\'s Paint',icon:'games/paint/icon.png'},
-  {id:'jigsaw',name:'Pip\'s Jigsaw',icon:'games/jigsaw/icon.png'}
+  {id:'jigsaw',name:'Pip\'s Jigsaw',icon:'games/jigsaw/icon.png'},
+  {id:'beads',name:'Pip\'s Beads',icon:'games/beads/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -190,6 +191,8 @@ function report(){
   h+=`<h3>Dragon Pairs</h3><p>${mem.boards?`Finished ${mem.boards} board${mem.boards>1?'s':''}, up to ${mem.maxCards} cards.`:'Not played yet.'}</p>`;
   const pt=pr.paint||{};
   h+=`<h3>Pip's Paint</h3><p>${pt.saved?`${pt.saved} picture${pt.saved>1?'s':''} put on the fridge.`:'No pictures yet.'}</p>`;
+  const bz=pr.beads||{},bl=Object.keys(bz.letters||{}).sort(),bs=Object.keys(bz.shapes||{});
+  h+=`<h3>Pip's Beads</h3><p>Letter beads found on the island: ${bl.length?bl.join(' '):'none yet'} (${bl.length} of 26). Shape beads: ${bs.length?bs.join(', '):'none yet'}. ${bz.made?`Made ${bz.made} bracelet${bz.made>1?'s':''} and necklace${bz.made>1?'s':''}.`:'Nothing made yet.'}</p>`;
   const jg=pr.jigsaw||{};
   h+=`<h3>Pip's Jigsaw</h3><p>${jg.done?`Finished ${jg.done} puzzle${jg.done>1?'s':''}, up to ${jg.maxPieces} pieces${jg.turned?`, ${jg.turned} with turned pieces`:''}.`:'Not played yet.'}</p>`;
   const mz=pr.maze||{};

@@ -83,6 +83,10 @@ met friends only. The friend waits at the workshop `PLACES.w_<id>` instead of
 following, with a bubble of what is still missing; the things are spots at
 `PLACES.q_<item>`, carried in `progress.island.bag` and saved per project in
 `progress.island.quests[id].got/done`. Each thing adds a piece to `BUILDS[id]`.
+Beads: each day (seeded by the date) ten beads lie around the island; walking close
+picks one up into `progress.beads.letters/shapes` (kept for good; `beads.today` lists
+today's picked ones). Missing letters of the child's name (`tellie-beads`.name, set in
+the bead game's parent panel) come first. Pip's Beads uses them without limit.
 From about 6 pm to 6 am by the iPad's clock the island fades to a sunset look with
 fireflies, crickets and quieter sounds (parent setting "Evening light": by the
 clock / always day / always evening; `?evening` forces it for testing).
