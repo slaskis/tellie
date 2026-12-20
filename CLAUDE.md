@@ -77,7 +77,7 @@ The island also has small extras that are not games: a sandcastle (north beach)
 and a beach ball (west beach) that give a star each, ambient sounds made in code
 (stream, waves, jungle birds; parent toggle "Island sounds"), and an idle hint
 (after ~10 s standing still, sparkles drift toward the nearest unfound game or
-unmet friend). Trees keep 8.5 units clear of every place in `PLACES`.
+unmet friend). Trees keep 8.5 units clear of every place in `PLACES` (jungle trees and bushes only 5 and 4, so the jungle stays thick).
 Friends' projects (`QUESTS`): one at a time in order (raft, cake, snowman, kite), for
 met friends only. The friend waits at the workshop `PLACES.w_<id>` instead of
 following, with a bubble of what is still missing; the things are spots at

@@ -413,7 +413,7 @@ const HM=(()=>{
 
 // ---------- special places ----------
 const at=(x,z,dy)=>new V3(x,H(x,z)+(dy||0),z);
-const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[-20,-22],g_match:[-17,5],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
+const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[48,24],g_match:[-17,5],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
   flag0:[34,40],flag1:[-40,12],flag2:[40,-20],castle:[-6,-52],ball:[-51,-2],
   // friends' projects: a workshop (w_) and three things to find for each
   w_raft:[-44,35],q_log:[-52,22],q_leaf:[-31,31],q_rope:[-54,10],
@@ -433,7 +433,7 @@ function instanced(geo,mat,list,shadow,occlude){
   if(occlude)occ.push({m,list,cur:new Float32Array(list.length).fill(1)});
   return m;
 }
-function scatter(n,test,tries){const out=[];for(let k=0;k<(tries||n*30)&&out.length<n;k++){const x=rng()*170-85,z=rng()*170-85,h=H(x,z);if(test(x,z,h)&&!nearPlace(x,z,8.5)&&!HM.inside(x,z,3)&&STREAM.near(x,z).d>3.6)out.push({x,z,h})}return out}
+function scatter(n,test,tries,clear){const out=[];for(let k=0;k<(tries||n*30)&&out.length<n;k++){const x=rng()*170-85,z=rng()*170-85,h=H(x,z);if(test(x,z,h)&&!nearPlace(x,z,clear||8.5)&&!HM.inside(x,z,3)&&STREAM.near(x,z).d>3.6)out.push({x,z,h})}return out}
 {
   const palms=scatter(46,(x,z,h)=>h>.35&&h<1.5&&Math.hypot(x,z)>46);
   const tilt=palms.map(p=>({x:p.x,y:p.h,z:p.z,rz:(rng()-.5)*.35,rx:(rng()-.5)*.35,ry:rng()*6,s:.9+rng()*.4}));
@@ -441,11 +441,11 @@ function scatter(n,test,tries){const out=[];for(let k=0;k<(tries||n*30)&&out.len
   instanced(trunk,lam('#a0703d'),tilt,true,true);
   const leaf=new THREE.ConeGeometry(2.6,1.2,7);leaf.translate(0,4.6,0);
   instanced(leaf,lam('#3fb34f'),tilt,true,true);
-  const jun=scatter(150,(x,z,h)=>x<-10&&h>1.9&&h<9);
+  const jun=scatter(150,(x,z,h)=>x<-10&&h>1.9&&h<9,0,5);   // jungle places sit in small clearings so the jungle stays thick
   const jt=jun.map(p=>({x:p.x,y:p.h,z:p.z,ry:rng()*6,s:.8+rng()*.7}));
   const jtr=new THREE.CylinderGeometry(.3,.5,5,6);jtr.translate(0,2.5,0);instanced(jtr,lam('#7a5232'),jt,true,true);
   const jc=new THREE.IcosahedronGeometry(2.6,0);jc.translate(0,5.6,0);instanced(jc,lam('#237a3a'),jt,true,true);
-  const bushes=scatter(130,(x,z,h)=>h>1.8&&h<9&&(x<-6||rng()<.25));
+  const bushes=scatter(130,(x,z,h)=>h>1.8&&h<9&&(x<-6||rng()<.25),0,4);
   instanced(new THREE.IcosahedronGeometry(1.2,0),lam('#2f9e44'),bushes.map(p=>({x:p.x,y:p.h+.4,z:p.z,ry:rng()*6,s:.7+rng()*.6,sv:.7})),true);
   const pines=scatter(55,(x,z,h)=>h>6&&h<17&&x>5);
   const pt=pines.map(p=>({x:p.x,y:p.h,z:p.z,ry:rng()*6,s:.8+rng()*.5}));
