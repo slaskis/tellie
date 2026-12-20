@@ -413,7 +413,7 @@ const HM=(()=>{
 
 // ---------- special places ----------
 const at=(x,z,dy)=>new V3(x,H(x,z)+(dy||0),z);
-const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[-20,-22],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
+const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[-20,-22],g_match:[-17,5],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
   flag0:[34,40],flag1:[-40,12],flag2:[40,-20],castle:[-6,-52],ball:[-51,-2],
   // friends' projects: a workshop (w_) and three things to find for each
   w_raft:[-44,35],q_log:[-52,22],q_leaf:[-31,31],q_rope:[-54,10],
@@ -741,6 +741,10 @@ const HIDDEN={
   maze:{name:'Pip’s Maze Book',say:'the maze book',build:g=>{part(g,new THREE.CylinderGeometry(.12,.18,1.2,6),lam('#7a5236'),[0,.6,0]);box(g,1.3,.1,1,'#7a5236',[0,1.25,0],[-.4,0,0]);
     box(g,.6,.05,.85,'#fffaf0',[-.31,1.33,.02],[-.4,0,.12]);box(g,.6,.05,.85,'#fffaf0',[.31,1.33,.02],[-.4,0,-.12]);
     part(g,new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#ffd43b',emissive:'#806000'}),[0,2.3,0])}},
+  match:{name:'Bead Pop',say:'the bead board',build:g=>{const cols=['#f06595','#fcc419','#4dabf7'];
+    box(g,2.6,.16,2.6,'#ffffff',[0,.5,0]);for(const [x,z] of[[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1],[1.1,1.1]])box(g,.14,.45,.14,'#a0703d',[x,.22,z]);
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++)part(g,new THREE.SphereGeometry(.3,10,8),lam(r===1?cols[2]:cols[(r+c)%2]),[-.8+c*.8,.8,-.8+r*.8]);
+    box(g,2.1,.06,.36,'#69db7c',[0,1.02,0])}},
   beads:{name:'Pip’s Beads',say:'the bead stall',build:g=>{const wood='#a0703d';
     for(const [x,z] of[[-1.1,-.6],[1.1,-.6],[-1.1,.6],[1.1,.6]])box(g,.14,.75,.14,wood,[x,.38,z]);box(g,2.6,.14,1.5,wood,[0,.8,0]);
     for(const x of[-1.2,1.2])box(g,.12,2.6,.12,wood,[x,1.3,-.65]);

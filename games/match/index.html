@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<title>Bead Pop</title>
+<style>
+/* ---- kid kit (shared look, same in every game) ---- */
+:root{--ink:#1d2b36;--orange:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:linear-gradient(#18214a,#3f4b8c);color:#fff}
+#gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.35);z-index:5;display:grid;place-items:center}
+#gear svg{position:absolute;inset:0;width:100%;height:100%}
+.spark{position:fixed;pointer-events:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid rgba(255,255,255,.9);animation:spark .55s ease-out forwards;z-index:9}
+.spark.palm{border-color:rgba(150,150,170,.45)}
+@keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+.burst{position:fixed;pointer-events:none;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:9;animation:burst .8s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+.pip{width:100%;height:100%;overflow:visible}
+.hop{animation:hop .55s ease-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-35%) scale(1.05,.95)}}
+#panel{position:fixed;inset:0;background:rgba(20,40,60,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto;touch-action:pan-y;color:var(--ink)}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{margin:0 0 4px;font-size:26px}
+.card p{margin:0 0 12px;color:#4a5b68;font-size:15px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opts button{text-align:left;border:2px solid #d6e4ee;background:#f6fafd;border-radius:16px;padding:10px 14px;font:inherit;color:inherit;min-height:44px}
+.opts button b{display:block;font-size:16px}.opts button span{font-size:13px;color:#4a5b68}
+.opts button.on{border-color:var(--orange);background:#fff3ea}
+.card label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.card input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange);flex:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;background:#e7eef4;color:var(--ink)}
+.row button.main{background:var(--orange);color:#fff}
+#backBtn{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.45);z-index:5;border:0;padding:0}
+#backBtn svg{position:absolute;inset:0;width:100%;height:100%}
+#friends{display:flex;gap:1.2vmin;align-items:flex-end;pointer-events:none}
+.fr{width:11vmin;height:11vmin}
+.fr svg{width:100%;height:100%;overflow:visible}
+.fr.hop{animation:hop .55s ease-out 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- bead pop ---- */
+#jar{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);color:#2b4a5e;border-radius:30px;padding:8px 22px 8px 14px;font-size:30px;font-weight:800;height:64px}
+#jar svg{width:36px;height:36px;color:#ffd23f}
+html,body{background:#e7f5ff}
+body{background:linear-gradient(#e7f5ff,#d0ebff)}
+#friends{position:fixed;left:max(92px,calc(env(safe-area-inset-left) + 80px));top:max(14px,env(safe-area-inset-top));height:11vmin}
+#board{position:fixed;background:#fff;border-radius:3vmin;box-shadow:0 1.2vmin 0 rgba(0,0,0,.12);touch-action:none}
+.cell{position:absolute;transition:top .32s cubic-bezier(.35,1.35,.55,1),transform .15s;will-change:top}
+.cell svg{width:100%;height:100%;display:block;pointer-events:none;filter:drop-shadow(0 .4vmin 0 rgba(0,0,0,.15))}
+.cell.sel{transform:scale(1.18)}
+.cell.pop{transition:transform .25s,opacity .25s;transform:scale(1.6);opacity:0}
+.cell.wig{animation:wig .3s}
+.cell.new{animation:twinkle .5s}
+@keyframes wig{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@keyframes twinkle{50%{transform:scale(1.25);filter:brightness(1.4)}}
+#line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#meter{position:fixed;border-radius:3vmin;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .6vmin #fff,0 1vmin 0 rgba(0,0,0,.1);overflow:hidden}
+#fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffd8a8,#ff922b);transition:height .4s cubic-bezier(.3,1.4,.5,1)}
+#meterStar{position:absolute;left:50%;top:1vmin;transform:translateX(-50%);width:60%}
+@media (orientation:portrait){#meterStar{left:auto;right:1.5vmin;top:50%;transform:translateY(-50%);width:auto;height:65%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="currentColor" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="score">0</span></div>
+<div id="friends"></div>
+<div id="board"><svg id="line"></svg></div>
+<div id="meter"><div id="fill"></div><svg id="meterStar" viewBox="0 0 24 24"><path d="M12 2l3 6.3 7 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 7-1z" fill="#ffd43b" stroke="#f08c00" stroke-width="1.2"/></svg></div>
+<div id="gear" aria-label="Parent settings (hold)">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#2b4a5e"/>
+    <g fill="#2b4a5e"><rect x="28" y="12" width="8" height="9" rx="2"/><rect x="28" y="43" width="8" height="9" rx="2"/><rect x="12" y="28" width="9" height="8" rx="2"/><rect x="43" y="28" width="9" height="8" rx="2"/>
+    <rect x="28" y="12" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="43" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="12" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="43" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/></g>
+    <circle cx="32" cy="32" r="5" fill="#fff"/>
+    <circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>
+</div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <h2>Parent settings</h2>
+    <p>Draw a line along three or more beads that look the same, in a row or a column. They pop, Pip counts them, and new beads fall in from the top. Fill the jar to finish a round. There is always a line to find; if not, the beads shuffle by themselves.</p>
+    <div class="opts" id="levels"></div>
+    <label><input type="checkbox" id="tap"> Easy: tapping a bead pops its whole line (no drawing needed)</label>
+    <label><input type="checkbox" id="voice"> Read out loud (counts the beads)</label>
+    <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ================= kid kit (same in every game) =================
+const panel=document.getElementById('panel');
+const STORE='tellie-match';
+const S={level:'auto',autoIdx:0,tap:false,voice:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
+// Friends Pip meets on the island. Once met, they cheer in every game (hop() makes them jump).
+const FRIENDS={
+  tula:{name:'Tula',vb:'-70 -96 156 106',svg:'<ellipse cx="-34" cy="-6" rx="14" ry="9" fill="#7bc96f"/><ellipse cx="28" cy="-6" rx="14" ry="9" fill="#7bc96f"/><circle cx="56" cy="-44" r="24" fill="#9be08a"/><ellipse cx="62" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="64" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="46" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="48" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="70" cy="-38" rx="5" ry="3" fill="#ff8fa0"/><path d="M50 -36 Q58 -30 66 -36" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-62 -14 Q-60 -82 0 -84 Q60 -82 62 -14Z" fill="#2fb48f"/><path d="M-62 -14 H62" stroke="#1f8a6c" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#7fe0c0" stroke-width="4"><path d="M-14 -66 L0 -74 L14 -66 L14 -50 L0 -42 L-14 -50Z"/><path d="M-14 -50 L-30 -42 L-30 -24 M14 -50 L30 -42 L30 -24 M-14 -66 L-32 -64 M14 -66 L32 -64"/></g><g transform="translate(54 -68)"><circle cx="-7" r="5" fill="#ff8fb1"/><circle cx="7" r="5" fill="#ff8fb1"/><circle cy="-7" r="5" fill="#ff8fb1"/><circle cy="7" r="5" fill="#ff8fb1"/><circle r="4" fill="#ffd43b"/></g>'},
+  kiki:{name:'Kiki',vb:'-58 -130 116 140',svg:'<path d="M-6 -4 V6 M10 -4 V6" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/><path d="M-26 -40 Q-40 0 -10 8 Q-30 -10 -26 -40Z" fill="#4dabf7"/><ellipse cx="2" cy="-48" rx="34" ry="44" fill="#ff5c8a"/><ellipse cx="8" cy="-36" rx="20" ry="26" fill="#ffd43b"/><path d="M-28 -60 Q-52 -30 -30 -6 Q-18 -30 -28 -60Z" fill="#4dabf7"/><path d="M-6 -88 Q-16 -116 -2 -122 Q0 -104 4 -92Z" fill="#ffd43b"/><path d="M4 -90 Q6 -122 20 -124 Q14 -104 12 -90Z" fill="#51cf66"/><path d="M-12 -84 Q-32 -104 -22 -114 Q-14 -96 -6 -88Z" fill="#4dabf7"/><ellipse cx="-4" cy="-66" rx="10" ry="11" fill="#fff"/><ellipse cx="18" cy="-68" rx="10" ry="11" fill="#fff"/><ellipse cx="-2" cy="-65" rx="5" ry="6" fill="#22313c"/><ellipse cx="20" cy="-67" rx="5" ry="6" fill="#22313c"/><path d="M30 -60 Q50 -58 44 -40 Q38 -50 28 -50Z" fill="#ff922b"/><ellipse cx="-12" cy="-52" rx="6" ry="4" fill="#ffd1dc"/>'},
+  momo:{name:'Momo',vb:'-56 -136 112 146',svg:'<ellipse cx="-14" cy="-96" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(-12 -14 -96)"/><ellipse cx="-14" cy="-96" rx="5" ry="24" fill="#ffc9d6" transform="rotate(-12 -14 -96)"/><ellipse cx="16" cy="-98" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(10 16 -98)"/><ellipse cx="16" cy="-98" rx="5" ry="24" fill="#ffc9d6" transform="rotate(10 16 -98)"/><ellipse cx="-18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><path d="M-40 -44 Q-44 -76 -20 -78 Q0 -90 20 -78 Q44 -76 40 -44 Q46 -14 22 -8 Q0 -2 -22 -8 Q-46 -14 -40 -44Z" fill="#f8f9fa" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="-10" cy="-56" rx="7" ry="8" fill="#22313c"/><ellipse cx="12" cy="-56" rx="7" ry="8" fill="#22313c"/><circle cx="-8" cy="-59" r="2.5" fill="#fff"/><circle cx="14" cy="-59" r="2.5" fill="#fff"/><ellipse cx="1" cy="-46" rx="5" ry="3.5" fill="#ff8fa0"/><path d="M-6 -40 Q1 -34 8 -40" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-24" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><ellipse cx="26" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><circle cx="-38" cy="-26" r="11" fill="#74c0fc"/><circle cx="38" cy="-26" r="11" fill="#74c0fc"/><polygon points="38,-58 42,-48 52,-47 44,-41 47,-31 38,-36 29,-31 32,-41 24,-47 34,-48" fill="#ffd43b"/>'},
+  fizz:{name:'Fizz',vb:'-74 -132 170 140',svg:'<g transform="scale(-1 1)"><g transform="translate(-14 -86) rotate(-28)"><path d="M0 0 Q-10 -34 -34 -30 Q-26 -18 -30 -6 Q-16 -8 0 6Z" fill="#d0bfff" stroke="#f06595" stroke-width="3" stroke-linejoin="round"/></g> <path d="M-26 -46 Q-66 -34 -84 -60 Q-70 -14 -20 -16Z" fill="#5c9dff"/> <g fill="#f06595"><path d="M-84 -60 L-92 -76 L-74 -66Z"/><path d="M-44 -60 L-52 -76 L-34 -72Z"/><path d="M-34 -80 L-32 -98 L-20 -86Z"/><path d="M-44 -38 L-58 -48 L-42 -52Z"/></g> <ellipse cx="-16" cy="-7" rx="17" ry="10" fill="#3b6fd1"/><ellipse cx="18" cy="-7" rx="17" ry="10" fill="#3b6fd1"/> <ellipse cy="-48" rx="42" ry="42" fill="#5c9dff"/><ellipse cx="10" cy="-38" rx="24" ry="26" fill="#dbeaff"/> <path d="M-6 -50 Q10 -45 26 -50 M-6 -38 Q10 -33 26 -38 M-6 -26 Q10 -21 26 -26" stroke="#3b6fd1" stroke-opacity=".35" stroke-width="2.5" fill="none"/> <ellipse cx="28" cy="-50" rx="9" ry="6" fill="#4a86e8"/> <ellipse cx="14" cy="-86" rx="32" ry="28" fill="#5c9dff"/><ellipse cx="38" cy="-80" rx="20" ry="15" fill="#5c9dff"/> <g fill="#f06595"><path d="M-2 -108 L2 -126 L10 -110Z"/><path d="M16 -112 L24 -128 L28 -110Z"/></g> <ellipse cx="6" cy="-90" rx="9" ry="10" fill="#fff"/><ellipse cx="26" cy="-92" rx="9" ry="10" fill="#fff"/> <ellipse cx="8.5" cy="-89" rx="4.5" ry="5.5" fill="#22313c"/><ellipse cx="28.5" cy="-91" rx="4.5" ry="5.5" fill="#22313c"/> <circle cx="50" cy="-85" r="2.4" fill="#2f5bb0"/><ellipse cx="14" cy="-75" rx="6" ry="4" fill="#ff8fa0" opacity=".7"/> <path d="M33 -74 Q40 -66 47 -74" stroke="#22313c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'}
+};
+function friendsMet(){const f=((loadProg().island||{}).friends)||{};return Object.keys(FRIENDS).filter(k=>f[k]).sort((a,b)=>f[a]-f[b])}
+const friendSVG=k=>`<svg viewBox="${FRIENDS[k].vb}" aria-hidden="true">${FRIENDS[k].svg}</svg>`;
+function renderFriends(){const el=document.getElementById('friends');if(el)el.innerHTML=friendsMet().map(k=>`<div class="fr" data-f="${k}">${friendSVG(k)}</div>`).join('')}
+function cheer(){document.querySelectorAll('#friends .fr').forEach((f,i)=>{f.classList.remove('hop');void f.offsetWidth;setTimeout(()=>f.classList.add('hop'),i*90)})}
+
+let ac=null;
+function audio(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+}
+function tone(f,dur,type,vol,to,delay){
+  if(!ac)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+}
+const sfx={
+  pop(){tone(700+Math.random()*400,.06,'sine',.04)},
+  good(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.13,null,i*.08))},
+  soft(){tone(330,.25,'sine',.1,260)},
+  whoosh(){tone(600,.4,'sine',.07,1400)}
+};
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&/samantha|ava|allison|nicky/i.test(v.name))||vs.find(v=>/^en[-_]/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function say(text,queue){
+  if(!S.voice)return;
+  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-US';u.rate=.9;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+function sparkle(x,y,palm){const d=document.createElement('div');d.className='spark'+(palm?' palm':'');d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),600)}
+function burst(x,y,n){
+  for(let i=0;i<(n||12);i++){const a=i/(n||12)*Math.PI*2,r=90+Math.random()*80,d=document.createElement('div');d.className='burst';
+    d.innerHTML='<svg viewBox="0 0 100 100" style="width:100%;height:100%;color:'+(i%2?'#ffd23f':'#ff8fb1')+'"><use href="#star"/></svg>';
+    d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');
+    document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
+}
+// One action per burst of fingers; palms and edge-resting thumbs ignored.
+let lastAct=0;
+// opts.chords: every finger counts (music); opts.quiet: no pop sound.
+function onKidPress(handler,opts){
+  opts=opts||{};
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden||e.target.closest('#gear,#backBtn'))return;
+    e.preventDefault();audio();
+    const size=Math.max(e.width||0,e.height||0);
+    const edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
+    const palm=size>110||edge;
+    sparkle(e.clientX,e.clientY,palm);
+    if(palm)return;
+    if(!opts.quiet)sfx.pop();
+    const now=performance.now();if(!opts.chords){if(now-lastAct<180)return;lastAct=now}
+    handler(e);
+  },{passive:false});
+}
+for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
+// Parent gate: hold the gear 1.5 s.
+const gear=document.getElementById('gear'),ring=gear.querySelector('.ring');let gateRaf=null;
+gear.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+  const tick=()=>{const k=(performance.now()-t0)/1500;ring.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+    if(k>=1){stopGate();openPanel()}else gateRaf=requestAnimationFrame(tick)};gateRaf=requestAnimationFrame(tick)});
+function stopGate(){if(gateRaf)cancelAnimationFrame(gateRaf);gateRaf=null;ring.style.strokeDashoffset=188.5}
+for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListener(ev,stopGate);
+function openPanel(){try{speechSynthesis.cancel()}catch(e){}syncPanel();panel.hidden=false}
+document.getElementById('home').addEventListener('pointerup',()=>{try{speechSynthesis.cancel()}catch(e){}location.href='../../'});
+const pip=document.getElementById('pip');
+function hop(){if(pip){pip.classList.remove('hop');void pip.getBoundingClientRect();pip.classList.add('hop')}cheer()}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+renderFriends();
+// Back to the island (or home): hold 0.8 s so a stray palm doesn't leave the game.
+const FROM=(()=>{try{return sessionStorage.getItem('tellie-from')}catch(e){return null}})();
+if(typeof NO_BACK==='undefined'){
+  const toIsland=FROM==='island',b=document.createElement('button');b.id='backBtn';b.setAttribute('aria-label',toIsland?'back to the island':'home');
+  b.innerHTML=`<svg viewBox="0 0 64 64">${toIsland
+    ?'<ellipse cx="32" cy="46" rx="20" ry="6" fill="#f2d49b"/><path d="M30 46 Q30 32 35 22" stroke="#a0703d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M35 22 Q24 16 18 24 Q26 21 35 24Z M35 22 Q46 14 50 22 Q42 20 35 24Z M35 22 Q33 12 26 12 Q32 16 34 23Z" fill="#3fb34f"/>'
+    :'<path d="M18 32 L32 19 L46 32 V46 H18Z" fill="#2b4a5e"/><rect x="28" y="36" width="8" height="10" fill="#fff"/>'}<circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>`;
+  document.body.appendChild(b);
+  const r=b.querySelector('.ring');let raf=null;
+  const stopB=()=>{if(raf)cancelAnimationFrame(raf);raf=null;r.style.strokeDashoffset=188.5};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+    const tick=()=>{const k=(performance.now()-t0)/800;r.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+      if(k>=1){stopB();try{speechSynthesis.cancel()}catch(e){}location.href=toIsland?'../island/':'../../'}else raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stopB);
+}
+// ================= bead pop =================
+const $=id=>document.getElementById(id);
+const KINDS=[['heart','#f06595'],['star','#fcc419'],['moon','#4dabf7'],['flower','#cc5de8'],['round','#51cf66'],['fish','#ff922b']];
+const LEVELS=[{id:'auto',name:'Grow with me',desc:'Starts on a small board with three kinds of beads, gets a little bigger after every full jar.'},
+  {id:'0',name:'5 × 5, 3 kinds',desc:'',n:5,k:3,goal:15},{id:'1',name:'6 × 6, 4 kinds',desc:'',n:6,k:4,goal:20},{id:'2',name:'6 × 6, 5 kinds',desc:'',n:6,k:5,goal:25},
+  {id:'3',name:'7 × 7, 5 kinds',desc:'',n:7,k:5,goal:30},{id:'4',name:'7 × 7, 6 kinds',desc:'',n:7,k:6,goal:35}];
+const lvl=()=>LEVELS[1+(S.level==='auto'?Math.min(S.autoIdx||0,4):+S.level)];
+const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+function beadSVG(i){const [k,c]=KINDS[i],st='stroke="rgba(0,0,0,.18)" stroke-width="1.5"',hl='<ellipse cx="14" cy="13" rx="4" ry="2.6" fill="#fff" opacity=".55" transform="rotate(-30 14 13)"/>';
+  const P={star:'<path d="M20 2.5l5.2 10.8 11.8 1.6-8.6 8.3 2.1 11.8L20 29.4l-10.5 5.6 2.1-11.8L3 14.9l11.8-1.6z"/>',
+    heart:'<path d="M20 35C8 26 3 19.5 3 13a8.5 8.5 0 0 1 17-2.5A8.5 8.5 0 0 1 37 13c0 6.5-5 13-17 22z"/>',
+    flower:[0,72,144,216,288].map(a=>`<circle cx="${(20+Math.cos(a*Math.PI/180-1.57)*10).toFixed(1)}" cy="${(20+Math.sin(a*Math.PI/180-1.57)*10).toFixed(1)}" r="8.5"/>`).join(''),
+    moon:'<path d="M27 4a16 16 0 1 0 9 26A13 13 0 0 1 27 4z"/>',fish:'<path d="M3 20c6-9 17-11 25-5l8-6v22l-8-6C20 31 9 29 3 20z"/>',round:'<circle cx="20" cy="20" r="16.5"/>'}[k];
+  const extra=k==='flower'?'<circle cx="20" cy="20" r="6" fill="#ffe066"/>':k==='fish'?'<circle cx="11" cy="18" r="2.2" fill="#222"/>':'';
+  return`<svg viewBox="0 0 40 40"><g fill="${c}" ${st}>${P}</g>${extra}${hl}</svg>`}
+
+let N=5,K=3,goal=15,got=0,grid=[],cs=0,busy=false,primed=false,sel=[],dir=null,dragId=null,moved=false;
+const board=$('board'),line=$('line');
+const rand=()=>Math.floor(Math.random()*K);
+let uid=0;
+function mk(kind){const el=document.createElement('div');el.className='cell';el.innerHTML=beadSVG(kind);board.appendChild(el);return{kind,el,id:uid++}}
+
+// ---------- layout ----------
+function layout(){
+  const W=innerWidth,Hh=innerHeight,top=100,bot=40,land=W>=Hh*1.1;
+  const size=land?Math.min(Hh-top-bot,W*.72):Math.min(W*.9,Hh-top-bot-140);
+  cs=size/N;const bx=land?Math.max(24,(W-size-110)/2):(W-size)/2,by=top+((Hh-top-bot)-size-(land?0:140))/2;
+  Object.assign(board.style,{left:bx+'px',top:by+'px',width:size+'px',height:size+'px'});
+  const m=$('meter').style;
+  if(land)Object.assign(m,{left:(bx+size+30)+'px',top:by+'px',width:'70px',height:size+'px'});
+  else Object.assign(m,{left:(W-size)/2+'px',top:(by+size+30)+'px',width:size+'px',height:'70px'});
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const b=grid[r]&&grid[r][c];if(b)place(b,r,c,true)}
+  showMeter();
+}
+function place(b,r,c,instant){const s=b.el.style,pad=cs*.07;if(instant)s.transition='none';
+  s.left=(c*cs+pad)+'px';s.top=(r*cs+pad)+'px';s.width=s.height=(cs-2*pad)+'px';b.r=r;b.c=c;if(instant){void b.el.offsetWidth;s.transition=''}}
+function showMeter(){const land=innerWidth>=innerHeight*1.1,f=$('fill').style,k=Math.min(1,got/goal);
+  if(land){f.width='';f.height=(k*100)+'%';f.left=f.right='0';f.top=''}else{f.height='100%';f.width=(k*100)+'%';f.right='auto'}}
+
+// ---------- the board ----------
+function runs(){ // every straight line of 3+ the same, as lists of cells
+  const out=[];
+  for(let r=0;r<N;r++){let c=0;while(c<N){let e=c;while(e+1<N&&grid[r][e+1].kind===grid[r][c].kind)e++;if(e-c>=2)out.push(Array.from({length:e-c+1},(_,i)=>[r,c+i]));c=e+1}}
+  for(let c=0;c<N;c++){let r=0;while(r<N){let e=r;while(e+1<N&&grid[e+1][c].kind===grid[r][c].kind)e++;if(e-r>=2)out.push(Array.from({length:e-r+1},(_,i)=>[r+i,c]));r=e+1}}
+  return out}
+function ensureLine(fresh){ // there must always be something to find: if not, quietly make one (preferring new beads)
+  if(runs().length)return;
+  const pick=fresh&&fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:[Math.floor(Math.random()*N),Math.floor(Math.random()*N)];
+  let [r,c]=pick;const horiz=Math.random()<.5;if(horiz)c=Math.min(c,N-3);else r=Math.min(r,N-3);
+  const kind=grid[r][c].kind;
+  for(let i=1;i<3;i++){const rr=horiz?r:r+i,cc=horiz?c+i:c,b=grid[rr][cc];if(b.kind!==kind){b.kind=kind;b.el.innerHTML=beadSVG(kind);b.el.classList.remove('new');void b.el.offsetWidth;b.el.classList.add('new')}}
+}
+function newBoard(){
+  const L=lvl();N=L.n;K=L.k;goal=L.goal;got=0;board.querySelectorAll('.cell').forEach(e=>e.remove());
+  grid=[];for(let r=0;r<N;r++){grid[r]=[];for(let c=0;c<N;c++){let k;do{k=rand()}while((c>=2&&grid[r][c-1].kind===k&&grid[r][c-2].kind===k&&Math.random()<.6)||(r>=2&&grid[r-1][c].kind===k&&grid[r-2][c].kind===k&&Math.random()<.6));grid[r][c]=mk(k)}}
+  layout();ensureLine();
+  // drop in from above at the start
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const b=grid[r][c];b.el.style.transition='none';b.el.style.top=((r-N-1)*cs)+'px';void b.el.offsetWidth;b.el.style.transition='';b.el.style.transitionDelay=(c*.04+(N-r)*.03)+'s';place(b,r,c)}
+  setTimeout(()=>board.querySelectorAll('.cell').forEach(e=>e.style.transitionDelay=''),900);
+}
+async function pop(cells){
+  busy=true;const n=cells.length,base=[523,587,659,784,880,988,1047,1175];
+  cells.forEach(([r,c],i)=>{const b=grid[r][c];setTimeout(()=>{tone(base[Math.min(i,base.length-1)],.12,'triangle',.09);b.el.classList.add('pop');
+    const rr=board.getBoundingClientRect();burst(rr.left+(c+.5)*cs,rr.top+(r+.5)*cs,5)},i*90)});
+  say(n<=10?WORDS[n][0].toUpperCase()+WORDS[n].slice(1)+'!':n+'!');
+  await wait(n*90+260);
+  for(const [r,c] of cells){grid[r][c].el.remove();grid[r][c]=null}
+  // fall: each column slides down, new beads come in from the top
+  const fresh=[];
+  for(let c=0;c<N;c++){const col=[];for(let r=N-1;r>=0;r--)if(grid[r][c])col.push(grid[r][c]);
+    let k=0;for(let r=N-1;r>=0;r--){if(k<col.length){grid[r][c]=col[k++]}else{const b=mk(rand());const above=r-N;b.el.style.transition='none';
+      b.el.style.left=(c*cs+cs*.07)+'px';b.el.style.top=(above*cs)+'px';b.el.style.width=b.el.style.height=(cs*.86)+'px';void b.el.offsetWidth;b.el.style.transition='';grid[r][c]=b;fresh.push([r,c])}}}
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)place(grid[r][c],r,c);
+  ensureLine(fresh);
+  got+=n;showMeter();addStarsFor(n);
+  await wait(420);
+  if(got>=goal)return roundDone();
+  busy=false;
+}
+let popped=0;
+function addStarsFor(n){popped+=n;saveProg(p=>{const m=p.match=p.match||{};m.popped=(m.popped||0)+n;m.longest=Math.max(m.longest||0,n)})}
+async function roundDone(){
+  sfx.good();hop();say('The jar is full! Well done!');addStars(2);
+  for(let i=0;i<10;i++)setTimeout(()=>{const r=board.getBoundingClientRect();burst(r.left+Math.random()*r.width,r.top+Math.random()*r.height,8)},i*110);
+  saveProg(p=>{const m=p.match=p.match||{};m.rounds=(m.rounds||0)+1;m.level=Math.max(m.level||0,(S.level==='auto'?S.autoIdx||0:+S.level))});
+  if(S.level==='auto'&&(S.autoIdx||0)<4){S.autoIdx=(S.autoIdx||0)+1;save()}
+  await wait(2600);newBoard();busy=false;
+}
+
+// ---------- touch: draw along a row or a column; one finger at a time ----------
+function cellAt(x,y){const r=board.getBoundingClientRect(),c=Math.floor((x-r.left)/cs),rr=Math.floor((y-r.top)/cs);return(c>=0&&c<N&&rr>=0&&rr<N)?[rr,c]:null}
+function drawLine(){const pts=sel.map(([r,c])=>((c+.5)*cs)+','+((r+.5)*cs)).join(' '),ok=sel.length>=3;
+  line.innerHTML=sel.length>1?`<polyline points="${pts}" fill="none" stroke="${ok?'#3bb273':'#ffd43b'}" stroke-width="${cs*.34}" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>`:'';
+  board.querySelectorAll('.cell.sel').forEach(e=>e.classList.remove('sel'));sel.forEach(([r,c])=>grid[r][c].el.classList.add('sel'))}
+function clearSel(){sel=[];dir=null;drawLine()}
+board.addEventListener('pointerdown',e=>{
+  e.preventDefault();audio();
+  const size=Math.max(e.width||0,e.height||0),edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
+  sparkle(e.clientX,e.clientY,size>110||edge);if(size>110||edge)return;
+  if(!primed){primed=true;say(S.tap?'Tap a bead that has two friends in a line!':'Draw a line along three beads that are the same!');return}
+  if(busy||dragId!==null)return;
+  const at=cellAt(e.clientX,e.clientY);if(!at)return;
+  dragId=e.pointerId;moved=false;sel=[at];dir=null;drawLine();tone(600,.05,'sine',.04);board.setPointerCapture?.(e.pointerId);
+});
+board.addEventListener('pointermove',e=>{
+  if(e.pointerId!==dragId)return;const at=cellAt(e.clientX,e.clientY);if(!at)return;
+  const last=sel[sel.length-1];if(at[0]===last[0]&&at[1]===last[1])return;
+  // going back along the line takes the last bead off
+  if(sel.length>1){const prev=sel[sel.length-2];if(at[0]===prev[0]&&at[1]===prev[1]){sel.pop();if(sel.length===1)dir=null;drawLine();return}}
+  const dr=at[0]-last[0],dc=at[1]-last[1];if(Math.abs(dr)+Math.abs(dc)!==1)return;   // only next door, no diagonals
+  const d=dr?'v':'h';if(dir&&d!==dir)return;
+  if(sel.some(([r,c])=>r===at[0]&&c===at[1]))return;
+  const k=grid[sel[0][0]][sel[0][1]].kind;if(grid[at[0]][at[1]].kind!==k){if(!moved){moved=true}return}
+  moved=true;dir=d;sel.push(at);tone([523,587,659,784,880,988,1047][Math.min(sel.length-1,6)],.08,'triangle',.06);drawLine();
+});
+function up(e){
+  if(e.pointerId!==dragId)return;dragId=null;
+  if(sel.length>=3){const s=sel.slice();clearSel();pop(s);return}
+  if(sel.length===1&&!moved&&S.tap){const [r,c]=sel[0],k=grid[r][c].kind;
+    let a=c,b=c;while(a>0&&grid[r][a-1].kind===k)a--;while(b<N-1&&grid[r][b+1].kind===k)b++;
+    let u=r,d=r;while(u>0&&grid[u-1][c].kind===k)u--;while(d<N-1&&grid[d+1][c].kind===k)d++;
+    const h=b-a+1,v=d-u+1;clearSel();
+    if(Math.max(h,v)>=3){pop(h>=v?Array.from({length:h},(_,i)=>[r,a+i]):Array.from({length:v},(_,i)=>[u+i,c]));return}}
+  for(const [r,c] of sel){const el=grid[r][c].el;el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig')}
+  if(sel.length>1)tone(300,.12,'sine',.06);clearSel();
+}
+board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
+// taps outside the board still sparkle
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#board,#gear,#backBtn,#panel')){sparkle(e.clientX,e.clientY,false);audio()}});
+
+// ---------- parent panel ----------
+const lv=$('levels');lv.innerHTML=LEVELS.map(m=>`<button data-m="${m.id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
+function syncPanel(){lv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.level));$('voice').checked=S.voice;$('tap').checked=!!S.tap}
+lv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.m;if(S.level==='auto')S.autoIdx=0;save();syncPanel()});
+$('voice').addEventListener('change',e=>{S.voice=e.target.checked;save()});
+$('tap').addEventListener('change',e=>{S.tap=e.target.checked;save()});
+$('close').addEventListener('click',()=>{panel.hidden=true;audio();newBoard()});
+$('gear').addEventListener('pointerdown',syncPanel);
+
+$('score').textContent=jar;
+addEventListener('resize',layout);
+newBoard();
+if(location.search.includes('test'))window.__match={get grid(){return grid},get got(){return got},get goal(){return goal},get busy(){return busy},runs,S,newBoard,get cs(){return cs}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

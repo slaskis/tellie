@@ -40,6 +40,10 @@ Games:
   there; letter beads (A–Z) and shape beads are found lying around the island (a new
   handful every day, the child's name letters first). Pip says each bead and reads
   the letters on a finished piece.
+- **Bead Pop** — draw a line along three or more beads that look the same, in a row
+  or a column; they pop, Pip counts them, and new beads fall in from the top. Fill
+  the jar to finish a round. Grows from a 5 × 5 board with three kinds to 7 × 7 with
+  six. There is always a line to find. Easy mode: tap a bead to pop its line.
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
   meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
   log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,
@@ -56,7 +60,7 @@ Games:
 
 Pip's Island is the way in. The other games are hidden on the island (Moon's
 lantern, the Counting Bridge's stepping stones over the stream, a picnic blanket of cards, a giant calculator,
-Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel, a jigsaw table, a bead stall); finding one opens it and adds it to the home
+Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel, a jigsaw table, a bead stall, a bead board); finding one opens it and adds it to the home
 screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
 along and cheer in every game. In any game, hold the button in the top-left corner
 to go back to the island.

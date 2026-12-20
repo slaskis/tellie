@@ -106,7 +106,8 @@ const GAMES=[
   {id:'maze',name:'Pip\'s Maze Book',icon:'games/maze/icon.png'},
   {id:'paint',name:'Pip\'s Paint',icon:'games/paint/icon.png'},
   {id:'jigsaw',name:'Pip\'s Jigsaw',icon:'games/jigsaw/icon.png'},
-  {id:'beads',name:'Pip\'s Beads',icon:'games/beads/icon.png'}
+  {id:'beads',name:'Pip\'s Beads',icon:'games/beads/icon.png'},
+  {id:'match',name:'Bead Pop',icon:'games/match/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -193,6 +194,8 @@ function report(){
   h+=`<h3>Pip's Paint</h3><p>${pt.saved?`${pt.saved} picture${pt.saved>1?'s':''} put on the fridge.`:'No pictures yet.'}</p>`;
   const bz=pr.beads||{},bl=Object.keys(bz.letters||{}).sort(),bs=Object.keys(bz.shapes||{});
   h+=`<h3>Pip's Beads</h3><p>Letter beads found on the island: ${bl.length?bl.join(' '):'none yet'} (${bl.length} of 26). Shape beads: ${bs.length?bs.join(', '):'none yet'}. ${bz.made?`Made ${bz.made} bracelet${bz.made>1?'s':''} and necklace${bz.made>1?'s':''}.`:'Nothing made yet.'}</p>`;
+  const mt=pr.match||{};
+  h+=`<h3>Bead Pop</h3><p>${mt.popped?`Popped ${mt.popped} beads, longest line ${mt.longest}, ${mt.rounds||0} full jar${mt.rounds===1?'':'s'}.`:'Not played yet.'}</p>`;
   const jg=pr.jigsaw||{};
   h+=`<h3>Pip's Jigsaw</h3><p>${jg.done?`Finished ${jg.done} puzzle${jg.done>1?'s':''}, up to ${jg.maxPieces} pieces${jg.turned?`, ${jg.turned} with turned pieces`:''}.`:'Not played yet.'}</p>`;
   const mz=pr.maze||{};
@@ -216,7 +219,7 @@ resetBtn.addEventListener('click',()=>{
   // Everything earned goes: jar, friends, found games, levels; voice and mode settings stay.
   try{
     localStorage.removeItem(PROG);localStorage.removeItem('tellie-music-tune');
-    for(const k of['tellie-math','tellie-bridge','tellie-memory','tellie-maze','tellie-jigsaw']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
+    for(const k of['tellie-math','tellie-bridge','tellie-memory','tellie-maze','tellie-jigsaw','tellie-match']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
   }catch(e){}
   armed=false;resetBtn.textContent='Reset progress';document.getElementById('unlock').textContent='Unlock all games';shown=-1;renderTiles();report();showJar();
 });
