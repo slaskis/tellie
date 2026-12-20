@@ -33,7 +33,8 @@ Games:
   and an island scene. Finished pictures go on the fridge (kept on the iPad).
 - **Pip's Jigsaw** — real jigsaw pieces (knobs and holes) cut from eight drawn island
   pictures; drag them in and they click into place. Grows from 4 to 20 pieces. An
-  optional "turned pieces" mode starts pieces turned around; tap a piece to turn it.
+  optional "turned pieces" mode starts pieces turned around; tap a piece to turn it,
+  or hold it with one finger and twist with a second.
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
   meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
   log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,

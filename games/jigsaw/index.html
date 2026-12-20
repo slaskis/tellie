@@ -96,7 +96,7 @@ html,body{background:#f3e3c3}
     <h2>Parent settings</h2>
     <p>Drag the pieces into the picture. Pieces click into place when they are close enough and turned the right way.</p>
     <div class="opts" id="sizes"></div>
-    <label><input type="checkbox" id="turn"> Turned pieces: pieces start turned around, tap a piece to turn it (like a real jigsaw)</label>
+    <label><input type="checkbox" id="turn"> Turned pieces: pieces start turned around; tap a piece to turn it, or hold it with one finger and twist with a second (like a real jigsaw)</label>
     <label><input type="checkbox" id="ghost"> Faint picture on the board</label>
     <label><input type="checkbox" id="voice"> Read out loud</label>
     <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
@@ -408,19 +408,29 @@ cv.addEventListener('pointerdown',e=>{
   sparkle(e.clientX,e.clientY,size>110||edgeT);
   if(size>110||edgeT)return;
   if(!primed){primed=true;say(S.turn?'Put the pieces in the picture! Tap a piece to turn it.':'Put the pieces in the picture!');return}
-  if(drag||done)return;                       // a second finger while dragging just sparkles
+  // turned-pieces mode: a second finger while holding a piece twists it, like turning a real piece
+  if(drag&&S.turn&&!drag.tw&&e.pointerId!==drag.id){const a=Math.atan2(e.clientY-drag.y,e.clientX-drag.x);
+    drag.tw={id:e.pointerId,x:e.clientX,y:e.clientY,a0:a,base:drag.p.shown,q:Math.round(drag.p.shown/90)};drag.moved=true;tone(600,.05,'sine',.04);return}
+  if(drag||done)return;                       // any other extra finger just sparkles
   const p=hit(e.clientX,e.clientY);if(!p){sfx.pop();return}
-  drag={p,id:e.pointerId,ox:p.x-e.clientX,oy:p.y-e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false};
+  drag={p,id:e.pointerId,ox:p.x-e.clientX,oy:p.y-e.clientY,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t:performance.now(),moved:false};
   p.z=++zTop;tone(520,.06,'sine',.05);cv.setPointerCapture?.(e.pointerId);kick();
 });
+function twist(){const d=drag,t=d.tw,p=d.p,a=Math.atan2(t.y-d.y,t.x-d.x);
+  let da=(a-t.a0)*180/Math.PI;p.shown=p.rot=t.base+da;
+  const q=Math.round(p.shown/90);if(q!==t.q){t.q=q;tone(820,.04,'triangle',.05)}kick()}
+function snapTurn(p){const r=Math.round(p.shown/90)*90;p.rot=((r%360)+360)%360}
 cv.addEventListener('pointermove',e=>{
+  if(drag&&drag.tw&&e.pointerId===drag.tw.id){drag.tw.x=e.clientX;drag.tw.y=e.clientY;twist();return}
   if(!drag||e.pointerId!==drag.id)return;
+  drag.x=e.clientX;drag.y=e.clientY;if(drag.tw)twist();
   if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>10)drag.moved=true;
   const p=drag.p;p.x=Math.max(10,Math.min(innerWidth-10,e.clientX+drag.ox));p.y=Math.max(70,Math.min(innerHeight-30,e.clientY+drag.oy));kick();
 });
 function drop(e){
+  if(drag&&drag.tw&&e.pointerId===drag.tw.id){snapTurn(drag.p);drag.tw=null;kick();return}   // twisting finger lifted, keep holding
   if(!drag||e.pointerId!==drag.id)return;
-  const p=drag.p,tap=!drag.moved&&performance.now()-drag.t<450;drag=null;
+  const p=drag.p,tap=!drag.moved&&performance.now()-drag.t<450;if(drag.tw)snapTurn(p);drag=null;
   if(tap&&S.turn){p.rot=(p.rot+90)%360;tone(700,.07,'triangle',.06);kick()}
   const close=Math.hypot(p.x-p.hx,p.y-p.hy)<Math.min(cw,ch)*.42;
   if(close&&p.rot%360===0)lockPiece(p);
