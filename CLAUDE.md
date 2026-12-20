@@ -73,6 +73,10 @@ follow Pip in a parade there and cheer in every game: the kit renders met friend
 into a `#friends` element and `hop()` makes them jump. The platformer draws them on
 canvas from the same `FRIENDS` SVGs.
 
+The island's terrain is written in "map units" and scaled by `WS` (1.25); `coast(angle)` makes the
+shoreline wavy. `PLACES` are given in map units and multiplied by `WS` at load (spots that land in the
+surf are nudged inland), as are the stream points and the hedge maze anchor.
+
 The island also has small extras that are not games: a sandcastle (north beach)
 and a beach ball (west beach) that give a star each, ambient sounds made in code
 (stream, waves, jungle birds; parent toggle "Island sounds"), and an idle hint

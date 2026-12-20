@@ -252,18 +252,20 @@ const rng=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 // ---------- terrain shape ----------
-const PEAK1=[26,-14],PEAK2=[38,6];
+// The island is drawn in "map units" and then scaled up by WS; the coastline wobbles with the angle so it is not a circle.
+const WS=1.25,PK1=[26,-14],PK2=[38,6],PEAK1=[PK1[0]*WS,PK1[1]*WS],PEAK2=[PK2[0]*WS,PK2[1]*WS];
+const coast=a=>1+.10*Math.cos(2*(a-.5))+.06*Math.sin(3*a+1.3)+.045*Math.sin(5*a+.2)+.025*Math.sin(9*a+2);
 function Hbase(x,z){
-  const r=Math.hypot(x,z);
+  const u=x/WS,w=z/WS,r=Math.hypot(u,w)/coast(Math.atan2(w,u));
   let h=4.5*(1-smooth(20,52,r))+1.0*(1-smooth(52,62,r))-2.5*smooth(60,75,r);
-  const d1=(x-PEAK1[0])**2+(z-PEAK1[1])**2,d2=(x-PEAK2[0])**2+(z-PEAK2[1])**2;
+  const d1=(u-PK1[0])**2+(w-PK1[1])**2,d2=(u-PK2[0])**2+(w-PK2[1])**2;
   h+=26*Math.exp(-d1/288)+15*Math.exp(-d2/128);
-  h+=(.35*Math.sin(x*.21)*Math.cos(z*.17)+.25*Math.sin(x*.07+z*.11))*(1-smooth(48,58,r));
+  h+=(.35*Math.sin(u*.21)*Math.cos(w*.17)+.25*Math.sin(u*.07+w*.11))*(1-smooth(48,58,r));
   return h;
 }
 // ---------- the stream: from the mountain, through the meadow, to the sea ----------
 const STREAM=(()=>{
-  const K=[[31,0],[29,9],[26,18],[23,26],[22,34],[24,42],[27,50],[30,58],[33,68]],pts=[];
+  const K=[[31,0],[29,9],[26,18],[23,26],[22,34],[24,42],[27,50],[30,58],[33,68]].map(([a,b])=>[a*WS,b*WS]),pts=[];
   for(let i=0;i<K.length-1;i++){const p0=K[Math.max(0,i-1)],p1=K[i],p2=K[i+1],p3=K[Math.min(K.length-1,i+2)];
     for(let t=0;t<1;t+=.1){const t2=t*t,t3=t2*t,c=j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3);pts.push([c(0),c(1)])}}
   pts.push(K[K.length-1]);
@@ -297,7 +299,7 @@ function groundY(x,z){let y=Math.max(H(x,z),.02);const c=nearCross(x,z,2.6);
   return y}
 // stepping into the water is blocked, except on a crossing
 function streamBlocked(ax,az,bx,bz){const nb=STREAM.near(bx,bz).d;if(nb>1.5||nearCross(bx,bz)||Hbase(bx,bz)<.2)return false;return nb<STREAM.near(ax,az).d}
-function zoneAt(x,z){if(STREAM.near(x,z).d<2.2&&H(x,z)>.2)return 'stream';const h=H(x,z);if(h<1.6)return 'beach';if(h>9)return 'mountain';if(x<-8)return 'jungle';return 'meadow'}
+function zoneAt(x,z){if(STREAM.near(x,z).d<2.2&&H(x,z)>.2)return 'stream';const h=H(x,z);if(h<1.6)return 'beach';if(h>9)return 'mountain';if(x<-8*WS)return 'jungle';return 'meadow'}
 const ZONES={stream:'🌊 Stream',beach:'🏖️ Beach',jungle:'🌿 Jungle',mountain:'⛰️ Mountain',meadow:'🌼 Meadow'};
 
 // ---------- renderer ----------
@@ -318,7 +320,7 @@ const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShadin
 
 // ---------- terrain ----------
 {
-  const SIZE=200,SEG=160,geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
+  const SIZE=270,SEG=210,geo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position,col=[],c=new THREE.Color();
   const sand=new THREE.Color('#f2d49b'),wet=new THREE.Color('#d9b77a'),grass=new THREE.Color('#6cc24a'),grass2=new THREE.Color('#86d462'),
     jungle=new THREE.Color('#2f8f45'),mud=new THREE.Color('#a8906a'),rock=new THREE.Color('#9a8f86'),snow=new THREE.Color('#ffffff');
@@ -330,7 +332,7 @@ const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShadin
     else if(h<1.4)c.copy(sand);
     else{
       c.copy(grass).lerp(grass2,n*.6);
-      if(x<-8)c.lerp(jungle,smooth(-8,-20,x)*.9);
+      if(x<-8*WS)c.lerp(jungle,smooth(-8*WS,-20*WS,x)*.9);
       c.lerp(sand,1-smooth(1.4,2.1,h));
       if(h>9)c.lerp(rock,smooth(9,13,h));
       if(h>25)c.lerp(snow,smooth(25,28,h));
@@ -365,12 +367,16 @@ const streamTex=(()=>{const c=document.createElement('canvas');c.width=64;c.heig
       for(const sx of[-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,5.8),wood);rail.position.set(sx*.95,c.w+1.35+.3,0);g.add(rail)}}
   }
 }
-const foam=new THREE.Mesh(new THREE.RingGeometry(57.5,60.5,96),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35}));
-foam.rotation.x=-Math.PI/2;foam.position.y=.05;scene.add(foam);
+// surf along the real shoreline (found by walking out from the middle until the ground goes under water)
+const foam=(()=>{const n=220,pos=[],idx=[];
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a);let r=30*WS;while(r<90*WS&&Hbase(cx*r,cz*r)>0)r+=.25;
+    for(const d of[-1.6,1.4])pos.push(cx*(r+d),.05,cz*(r+d));if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));scene.add(m);return m})();
 
 // ---------- the hedge maze (walk-in; the maze book waits at its end) ----------
 const HM=(()=>{
-  const n=6,cs=3.4,x0=-28.2,z0=15.8,N=1,E=2,S_=4,W=8,D=[[0,-1,N,S_],[1,0,E,W],[0,1,S_,N],[-1,0,W,E]];
+  const n=6,cs=3.4,x0=-28.2*WS,z0=15.8*WS,N=1,E=2,S_=4,W=8,D=[[0,-1,N,S_],[1,0,E,W],[0,1,S_,N],[-1,0,W,E]];
   let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
   const cells=Array.from({length:n},()=>Array(n).fill(15)),seen=Array.from({length:n},()=>Array(n).fill(false)),st=[[0,n-1]];seen[n-1][0]=true;
   while(st.length){const [x,y]=st[st.length-1],nb=D.map(([dx,dy,a,b])=>[x+dx,y+dy,a,b]).filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&!seen[b][a]);
@@ -420,6 +426,9 @@ const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROS
   w_cake:[-21,-38],q_banana:[-50,-25],q_coconut:[-38,-40],q_berry:[-19,-13],
   w_snowman:[32,-5],q_carrot:[3,4],q_scarf:[-1,-16],q_hat:[49,-34],
   w_kite:[27,-44],q_paper:[12,-55],q_ribbon:[41,-44],q_string:[14,-44]};
+// scale the hand-placed spots with the island, and nudge any that ended up in the surf a little inland
+for(const k in PLACES){if(k==='g_bridge'||k==='g_maze'||k==='summit')continue;const p=PLACES[k];p[0]*=WS;p[1]*=WS;
+  for(let i=0;i<40&&Hbase(p[0],p[1])<.6;i++){p[0]*=.97;p[1]*=.97}}
 const CLEAR=Object.values(PLACES);
 const nearPlace=(x,z,r)=>CLEAR.some(([px,pz])=>Math.hypot(x-px,z-pz)<r);
 
@@ -433,31 +442,31 @@ function instanced(geo,mat,list,shadow,occlude){
   if(occlude)occ.push({m,list,cur:new Float32Array(list.length).fill(1)});
   return m;
 }
-function scatter(n,test,tries,clear){const out=[];for(let k=0;k<(tries||n*30)&&out.length<n;k++){const x=rng()*170-85,z=rng()*170-85,h=H(x,z);if(test(x,z,h)&&!nearPlace(x,z,clear||8.5)&&!HM.inside(x,z,3)&&STREAM.near(x,z).d>3.6)out.push({x,z,h})}return out}
+function scatter(n,test,tries,clear){const out=[];for(let k=0;k<(tries||n*30)&&out.length<n;k++){const x=(rng()*170-85)*WS,z=(rng()*170-85)*WS,h=H(x,z);if(test(x,z,h)&&!nearPlace(x,z,clear||8.5)&&!HM.inside(x,z,3)&&STREAM.near(x,z).d>3.6)out.push({x,z,h})}return out}
 {
-  const palms=scatter(46,(x,z,h)=>h>.35&&h<1.5&&Math.hypot(x,z)>46);
+  const palms=scatter(72,(x,z,h)=>h>.35&&h<1.5&&Math.hypot(x,z)>40*WS);
   const tilt=palms.map(p=>({x:p.x,y:p.h,z:p.z,rz:(rng()-.5)*.35,rx:(rng()-.5)*.35,ry:rng()*6,s:.9+rng()*.4}));
   const trunk=new THREE.CylinderGeometry(.18,.3,4.4,6);trunk.translate(0,2.2,0);
   instanced(trunk,lam('#a0703d'),tilt,true,true);
   const leaf=new THREE.ConeGeometry(2.6,1.2,7);leaf.translate(0,4.6,0);
   instanced(leaf,lam('#3fb34f'),tilt,true,true);
-  const jun=scatter(150,(x,z,h)=>x<-10&&h>1.9&&h<9,0,5);   // jungle places sit in small clearings so the jungle stays thick
+  const jun=scatter(234,(x,z,h)=>x<-10*WS&&h>1.9&&h<9,0,5);   // jungle places sit in small clearings so the jungle stays thick
   const jt=jun.map(p=>({x:p.x,y:p.h,z:p.z,ry:rng()*6,s:.8+rng()*.7}));
   const jtr=new THREE.CylinderGeometry(.3,.5,5,6);jtr.translate(0,2.5,0);instanced(jtr,lam('#7a5232'),jt,true,true);
   const jc=new THREE.IcosahedronGeometry(2.6,0);jc.translate(0,5.6,0);instanced(jc,lam('#237a3a'),jt,true,true);
-  const bushes=scatter(130,(x,z,h)=>h>1.8&&h<9&&(x<-6||rng()<.25),0,4);
+  const bushes=scatter(203,(x,z,h)=>h>1.8&&h<9&&(x<-6*WS||rng()<.25),0,4);
   instanced(new THREE.IcosahedronGeometry(1.2,0),lam('#2f9e44'),bushes.map(p=>({x:p.x,y:p.h+.4,z:p.z,ry:rng()*6,s:.7+rng()*.6,sv:.7})),true);
-  const pines=scatter(55,(x,z,h)=>h>6&&h<17&&x>5);
+  const pines=scatter(86,(x,z,h)=>h>6&&h<17&&x>5*WS);
   const pt=pines.map(p=>({x:p.x,y:p.h,z:p.z,ry:rng()*6,s:.8+rng()*.5}));
   const ptr=new THREE.CylinderGeometry(.2,.3,1.4,5);ptr.translate(0,.7,0);instanced(ptr,lam('#6b4a2f'),pt,true,true);
   const pc=new THREE.ConeGeometry(1.7,4.2,7);pc.translate(0,3.3,0);instanced(pc,lam('#2b7a4b'),pt,true,true);
-  const meadowTrees=scatter(18,(x,z,h)=>h>2.2&&h<7&&x>-8&&x<14);
+  const meadowTrees=scatter(28,(x,z,h)=>h>2.2&&h<7&&x>-8*WS&&x<14*WS);
   const mt=meadowTrees.map(p=>({x:p.x,y:p.h,z:p.z,ry:rng()*6,s:.8+rng()*.4}));
   const mtr=new THREE.CylinderGeometry(.25,.4,3,6);mtr.translate(0,1.5,0);instanced(mtr,lam('#8b5a3c'),mt,true,true);
   const mc=new THREE.IcosahedronGeometry(2.2,0);mc.translate(0,4,0);instanced(mc,lam('#4fb847'),mt,true,true);
-  const rocks=scatter(70,(x,z,h)=>h>8||(h>.3&&h<1.2&&rng()<.15));
+  const rocks=scatter(109,(x,z,h)=>h>8||(h>.3&&h<1.2&&rng()<.15));
   instanced(new THREE.DodecahedronGeometry(1,0),lam('#8d8680'),rocks.map(p=>({x:p.x,y:p.h+.2,z:p.z,rx:rng()*3,ry:rng()*3,s:.5+rng()*1.3})),true);
-  const flowers=scatter(180,(x,z,h)=>h>2&&h<7&&x>-8);
+  const flowers=scatter(281,(x,z,h)=>h>2&&h<7&&x>-8*WS);
   const fm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.22,0),new THREE.MeshLambertMaterial({color:'#fff'}),flowers.length);
   const fc=['#ff6b6b','#ffd43b','#f783ac','#ffffff','#9775fa'].map(c=>new THREE.Color(c));
   flowers.forEach((f,i)=>{dummy.position.set(f.x,f.h+.2,f.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();fm.setMatrixAt(i,dummy.matrix);fm.setColorAt(i,fc[i%fc.length])});
@@ -988,7 +997,7 @@ function setupBeads(){
   let seed=[...day].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%2147483647,7)||7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   // where beads may lie: open land, away from water, places and the hedge maze
   const spots=[];
-  for(let x=-54;x<=54;x+=3)for(let z=-54;z<=54;z+=3){const h=H(x,z);if(h<.5||h>14)continue;const e=1.2,sl=Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e);
+  for(let x=-54*WS;x<=54*WS;x+=3)for(let z=-54*WS;z<=54*WS;z+=3){const h=H(x,z);if(h<.5||h>14)continue;const e=1.2,sl=Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e);
     if(sl>.5||STREAM.near(x,z).d<3.5||HM.inside(x,z,1.5)||nearPlace(x,z,4.5))continue;spots.push([x,z])}
   let name='';try{name=(JSON.parse(localStorage['tellie-beads']||'{}').name||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){}
   const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),want=[],add=c=>{if(!want.includes(c))want.push(c)};
@@ -1076,8 +1085,9 @@ function clueSVG(step){
   return `<svg viewBox="0 0 100 100"><text x="30" y="88" text-anchor="middle" font-size="40">${FLAG_EMOJI[step]}</text><rect x="58" y="14" width="5" height="76" fill="#888"/><path d="M63 16 H94 L84 30 L94 44 H63Z" fill="${FLAG_COLORS[step]}"/></svg>`;
 }
 function mapSVG(){
-  const m=(x,z)=>[200+x*2.1,200+z*2.1],[cx,cz]=m(P.pos.x,P.pos.z);
-  let s=`<svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" fill="#74c0fc"/><circle cx="200" cy="200" r="128" fill="#f2d49b"/><circle cx="200" cy="200" r="108" fill="#86d462"/>
+  const m=(x,z)=>[200+x*2.1/WS,200+z*2.1/WS],[cx,cz]=m(P.pos.x,P.pos.z);
+  const outline=R=>{let d='';for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=R*coast(a);d+=(i?'L':'M')+(200+Math.cos(a)*r).toFixed(1)+' '+(200+Math.sin(a)*r).toFixed(1)}return d+'Z'};
+  let s=`<svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="198" fill="#74c0fc"/><path d="${outline(118)}" fill="#f2d49b"/><path d="${outline(98)}" fill="#86d462"/>
     <path d="M200 92 A108 108 0 0 0 132 298 L183 200Z" fill="#2f8f45" opacity=".85"/>`;
   const [p1x,p1z]=m(...PEAK1),[p2x,p2z]=m(...PEAK2);
   s+=`<path d="M${p1x-40} ${p1z+30} L${p1x} ${p1z-38} L${p1x+40} ${p1z+30}Z" fill="#9a8f86"/><path d="M${p1x-13} ${p1z-12} L${p1x} ${p1z-38} L${p1x+13} ${p1z-12}Z" fill="#fff"/>
@@ -1366,10 +1376,10 @@ function updateSounds(dt){
   const sd=STREAM.near(P.pos.x,P.pos.z).d,sv=Math.max(0,1-sd/14);
   amb.sGain.gain.setTargetAtTime(.05*sv*sv*(.75+.25*Math.sin(time*7.3)*Math.sin(time*3.1)),t,.08);
   amb.sBand.frequency.setTargetAtTime(1100+300*Math.sin(time*5.7),t,.05);
-  const r=Math.hypot(P.pos.x,P.pos.z),bv=smooth(34,56,r),swell=.5+.5*Math.sin(time*.55);
+  const r=Math.hypot(P.pos.x,P.pos.z),bv=smooth(34*WS,56*WS,r),swell=.5+.5*Math.sin(time*.55);
   amb.wGain.gain.setTargetAtTime(.11*bv*(.25+.75*swell*swell),t,.3);amb.wLow.frequency.setTargetAtTime(380+300*swell,t,.3);
   if(eve>.5&&zoneAt(P.pos.x,P.pos.z)==='meadow'){cricketT-=dt;if(cricketT<0){cricketT=.9+Math.random()*2.5;for(let i=0;i<3;i++)tone(4300+Math.random()*200,.03,'sine',.012,null,i*.07)}}
-  if(zoneAt(P.pos.x,P.pos.z)==='jungle'||(P.pos.x<-8&&H(P.pos.x,P.pos.z)>1.9)){birdT-=dt;if(birdT<0){birdT=1.5+Math.random()*4;chirp()}}
+  if(zoneAt(P.pos.x,P.pos.z)==='jungle'||(P.pos.x<-8*WS&&H(P.pos.x,P.pos.z)>1.9)){birdT-=dt;if(birdT<0){birdT=1.5+Math.random()*4;chirp()}}
 }
 
 // ---------- hint: when Pip stands still a while, sparkles drift toward something not found yet ----------

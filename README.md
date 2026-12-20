@@ -44,7 +44,7 @@ Games:
   left and right, round corners too); they pop, Pip counts them, and new beads fall in from the top. Fill
   the jar to finish a round. Grows from a 5 × 5 board with three kinds to 7 × 7 with
   six. There is always a line to find. Easy mode: tap a bead to pop its group.
-- **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
+- **Pip's Island** — a 3D island (three.js, works offline; a natural wavy coastline, scaled up by `WS` in the code) with beach, jungle,
   meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
   log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,
   or drag, and Pip walks there. Minigames: the
