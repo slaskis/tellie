@@ -32,6 +32,8 @@ body{background:linear-gradient(#18214a,#3f4b8c);font-family:ui-rounded,"SF Pro 
 #games[data-n="1"]{grid-template-columns:auto}#games[data-n="1"] .tile{width:min(52vmin,380px)}
 #games[data-n="2"]{grid-template-columns:repeat(2,auto)}#games[data-n="2"] .tile{width:min(40vmin,320px)}
 #games[data-n="3"]{grid-template-columns:repeat(3,auto)}
+#games:is([data-n="10"],[data-n="11"],[data-n="12"]){grid-template-columns:repeat(5,auto)}#games:is([data-n="10"],[data-n="11"],[data-n="12"]) .tile{width:min(22vmin,215px)}
+@media (orientation:portrait){#games:is([data-n="10"],[data-n="11"],[data-n="12"]){grid-template-columns:repeat(4,auto)}#games:is([data-n="10"],[data-n="11"],[data-n="12"]) .tile{width:min(19vmin,215px)}}
 #top{display:flex;align-items:center;gap:3vmin}
 #friends{display:flex;gap:1vmin;align-items:flex-end}
 .fr{width:9vmin;height:9vmin}.fr svg{width:100%;height:100%;overflow:visible}
@@ -102,7 +104,8 @@ const GAMES=[
   {id:'memory',name:'Dragon Pairs',icon:'games/memory/icon.png'},
   {id:'music',name:'Pip\'s Music Cave',icon:'games/music/icon.png'},
   {id:'maze',name:'Pip\'s Maze Book',icon:'games/maze/icon.png'},
-  {id:'paint',name:'Pip\'s Paint',icon:'games/paint/icon.png'}
+  {id:'paint',name:'Pip\'s Paint',icon:'games/paint/icon.png'},
+  {id:'jigsaw',name:'Pip\'s Jigsaw',icon:'games/jigsaw/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -123,7 +126,7 @@ const isFound=(id,pr)=>!!(pr.found||{})[id];
 function renderTiles(){
   const pr=loadProg(),list=GAMES.filter(g=>g.always||isFound(g.id,pr));
   box.innerHTML=list.map(g=>`<button class="tile" data-id="${g.id}" aria-label="${g.name}"><img src="${g.icon}" alt=""></button>`).join('');
-  box.dataset.n=Math.min(list.length,4);
+  box.dataset.n=list.length>9?Math.min(list.length,12):Math.min(list.length,4);
   renderFriends();
 }
 renderTiles();
@@ -187,12 +190,16 @@ function report(){
   h+=`<h3>Dragon Pairs</h3><p>${mem.boards?`Finished ${mem.boards} board${mem.boards>1?'s':''}, up to ${mem.maxCards} cards.`:'Not played yet.'}</p>`;
   const pt=pr.paint||{};
   h+=`<h3>Pip's Paint</h3><p>${pt.saved?`${pt.saved} picture${pt.saved>1?'s':''} put on the fridge.`:'No pictures yet.'}</p>`;
+  const jg=pr.jigsaw||{};
+  h+=`<h3>Pip's Jigsaw</h3><p>${jg.done?`Finished ${jg.done} puzzle${jg.done>1?'s':''}, up to ${jg.maxPieces} pieces${jg.turned?`, ${jg.turned} with turned pieces`:''}.`:'Not played yet.'}</p>`;
   const mz=pr.maze||{};
   h+=`<h3>Pip's Maze Book</h3><p>${mz.solved?`Solved ${mz.solved} maze${mz.solved>1?'s':''}, biggest ${mz.biggest} squares.`:'Not played yet.'}${(pr.island||{}).hedge?` Walked through the island hedge maze ${(pr.island||{}).hedge}×.`:''}</p>`;
   h+=`<h3>Pip's Music Cave</h3><p>${mu.notes||mu.best?`${mu.notes||0} notes played${mu.tunes?`, ${mu.tunes} tune${mu.tunes>1?'s':''} recorded`:''}${mu.best?`. Longest Follow Pip tune: ${mu.best} notes`:''}.`:'Not played yet.'}</p>`;
   const isl=pr.island||{},areas=Object.keys(isl.areas||{});
   const fm=friendsMet().map(k=>FRIENDS[k].name),fd=GAMES.filter(g=>!g.always&&(pr.found||{})[g.id]).map(g=>g.name);
-  h+=`<h3>Pip's Island</h3><p>Friends: ${fm.length?fm.join(', '):'none met yet'}. Games found on the island: ${fd.length?fd.join(', '):'none yet'}.</p><p>${areas.length?`Explored: ${areas.join(', ')}. Crab's shell game ${isl.shells||0}×, animals found ${isl.animals||0}, mountain top ${isl.summit||0}×, treasures ${isl.treasures||0}${isl.crown?' (Pip has the golden crown)':''}.`:'Not explored yet.'}</p>`;
+  const QN={raft:'Tula’s raft',cake:'Kiki’s fruit cake',snowman:'Momo’s snowman',kite:'Fizz’s kite'},qd=Object.keys(QN).filter(k=>((isl.quests||{})[k]||{}).done).map(k=>QN[k]);
+  h+=`<h3>Friends' projects</h3><p>${qd.length?`Finished: ${qd.join(', ')}.`:'None finished yet.'} Pip finds things around the island and brings them to the friend who is building.</p>`;
+  h+=`<h3>Pip's Island</h3><p>Friends: ${fm.length?fm.join(', '):'none met yet'}. Games found on the island: ${fd.length?fd.join(', '):'none yet'}.</p><p>${areas.length?`Explored: ${areas.join(', ')}. Crab's shell game ${isl.shells||0}×, animals found ${isl.animals||0}, mountain top ${isl.summit||0}×, treasures ${isl.treasures||0}${isl.crown?' (Pip has the golden crown)':''}, sandcastle knocked over ${isl.castles||0}×, beach ball kicked ${isl.kicks||0}×.`:'Not explored yet.'}</p>`;
   h+=`<h3>Pip's Keyboard</h3><p>${found} of 26 letters found${found?':':'.'}</p>`;
   h+=`<div class="letters">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<span class="${letters[c]?'on':''}">${c}${letters[c]?`<i>${letters[c]}</i>`:''}</span>`).join('')}</div>`;
   h+=wordList.length?`<p>Words spelled:</p><div class="chips">${wordList.map(([w,n])=>`<span>${esc(w)}${n>1?' ×'+n:''}</span>`).join('')}</div>`:'<p>No words spelled yet.</p>';
@@ -206,7 +213,7 @@ resetBtn.addEventListener('click',()=>{
   // Everything earned goes: jar, friends, found games, levels; voice and mode settings stay.
   try{
     localStorage.removeItem(PROG);localStorage.removeItem('tellie-music-tune');
-    for(const k of['tellie-math','tellie-bridge','tellie-memory','tellie-maze']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
+    for(const k of['tellie-math','tellie-bridge','tellie-memory','tellie-maze','tellie-jigsaw']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
   }catch(e){}
   armed=false;resetBtn.textContent='Reset progress';document.getElementById('unlock').textContent='Unlock all games';shown=-1;renderTiles();report();showJar();
 });

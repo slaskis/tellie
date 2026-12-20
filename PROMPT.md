@@ -78,6 +78,12 @@ GAMES
 9. Pip's Paint: real multitouch (every finger its own stroke). Marker, crayon,
    glitter, rainbow, stamps (Pip, friends, shapes), flood-fill bucket, eraser, undo,
    colouring pages (Pip, friends, island), and a "fridge" of saved pictures.
+10. Pip's Jigsaw: real jigsaw-shaped pieces cut from drawn pictures of the island and
+   friends, 4 to 20 pieces (grows with the child), snap into place when close; optional
+   turned-pieces mode where a tap turns a piece.
+11. Friends' projects on the island: each friend builds something (raft, cake,
+   snowman, kite) and needs three things found around the island and carried back;
+   each one adds a piece to the build.
 
 PROCESS
 Start with a quick playable prototype of the touch controls for me to try, then build

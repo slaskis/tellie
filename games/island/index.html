@@ -57,6 +57,10 @@ body{background:#8fd3ff}
 #loading.gone{opacity:0;pointer-events:none}
 #zone{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 84px);transform:translateX(-50%) scale(.8);background:rgba(255,255,255,.9);color:#1d2b36;border-radius:99px;padding:1.2vmin 4vmin;font-size:4.4vmin;font-weight:800;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;z-index:6;white-space:nowrap}
 #zone.on{opacity:1;transform:translateX(-50%) scale(1)}
+#bag{position:fixed;left:50%;bottom:max(34px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(255,255,255,.88);border-radius:99px;padding:.8vmin 2.4vmin;display:flex;gap:1.4vmin;font-size:7vmin;line-height:1;pointer-events:none;z-index:6;box-shadow:0 .8vmin 0 rgba(0,0,0,.18)}
+#bag[hidden]{display:none}
+#bag.pop{animation:bagpop .5s}
+@keyframes bagpop{40%{transform:translateX(-50%) scale(1.25)}}
 #clue{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:20vmin;height:20vmin;border-radius:3vmin;background:#fff7e0;border:.7vmin solid #c08552;box-shadow:0 1vmin 0 rgba(0,0,0,.25);display:grid;place-items:center;z-index:6;padding:0}
 #clue[hidden],.inmg #clue,.inmg #zone{display:none}
 #clue svg{width:90%;height:90%}
@@ -409,8 +413,13 @@ const HM=(()=>{
 
 // ---------- special places ----------
 const at=(x,z,dy)=>new V3(x,H(x,z)+(dy||0),z);
-const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
-  flag0:[34,40],flag1:[-40,12],flag2:[40,-20],castle:[-6,-52],ball:[-51,-2]};
+const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
+  flag0:[34,40],flag1:[-40,12],flag2:[40,-20],castle:[-6,-52],ball:[-51,-2],
+  // friends' projects: a workshop (w_) and three things to find for each
+  w_raft:[-44,35],q_log:[-52,22],q_leaf:[-31,31],q_rope:[-54,10],
+  w_cake:[-21,-38],q_banana:[-50,-25],q_coconut:[-38,-40],q_berry:[-19,-13],
+  w_snowman:[32,-5],q_carrot:[3,4],q_scarf:[-1,-16],q_hat:[49,-34],
+  w_kite:[27,-44],q_paper:[12,-55],q_ribbon:[41,-44],q_string:[14,-44]};
 const CLEAR=Object.values(PLACES);
 const nearPlace=(x,z,r)=>CLEAR.some(([px,pz])=>Math.hypot(x-px,z-pz)<r);
 
@@ -732,6 +741,10 @@ const HIDDEN={
   maze:{name:'Pip’s Maze Book',say:'the maze book',build:g=>{part(g,new THREE.CylinderGeometry(.12,.18,1.2,6),lam('#7a5236'),[0,.6,0]);box(g,1.3,.1,1,'#7a5236',[0,1.25,0],[-.4,0,0]);
     box(g,.6,.05,.85,'#fffaf0',[-.31,1.33,.02],[-.4,0,.12]);box(g,.6,.05,.85,'#fffaf0',[.31,1.33,.02],[-.4,0,-.12]);
     part(g,new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#ffd43b',emissive:'#806000'}),[0,2.3,0])}},
+  jigsaw:{name:'Pip’s Jigsaw',say:'the jigsaw table',build:g=>{const wood='#a0703d';
+    for(const [x,z] of[[-1,-.7],[1,-.7],[-1,.7],[1,.7]])box(g,.16,.8,.16,wood,[x,.4,z]);box(g,2.5,.14,1.8,wood,[0,.86,0]);
+    [['#74c0fc',-.45,-.32],['#ffd43b',.45,-.32],['#69db7c',-.45,.32]].forEach(([c,x,z])=>box(g,.86,.06,.6,c,[x,.96,z]));
+    box(g,.86,.06,.6,'#ff8a3d',[.75,1.5,.5],[.5,.4,.3])}},
   paint:{name:'Pip’s Paint',say:'the painting easel',build:g=>{const wood=lam('#a0703d');
     for(const [x,z,rz,rx] of[[-.7,.3,.18,-.15],[.7,.3,-.18,-.15],[0,-.6,0,.3]])part(g,new THREE.CylinderGeometry(.08,.08,3.4,5),wood,[x,1.6,z],null,[rx,0,rz]);
     box(g,2.4,1.8,.1,'#ffffff',[0,2.3,.35],[-.15,0,0]);
@@ -808,6 +821,134 @@ function updateToys(dt){
     ball.v.multiplyScalar(Math.exp(-1.6*dt));
     if(ball.v.length()<.3){ball.v.set(0,0,0);ballSpot.ring.geometry.dispose();ballSpot.ring.geometry=drapeGeo(ballSpot.g,5.4,5.4,0,0,0,.07,20);ballSpot.active=true;ballSpot.ring.visible=true}}
 }
+
+// ---------- friends' projects: find things around the island and bring them to the friend who is building ----------
+// One project at a time, in this order. The friend whose project it is waits at the workshop (out of the parade)
+// with a thought bubble of what is still missing; the others keep following Pip. Each thing makes a piece of the build appear.
+const QUESTS=[
+  {id:'raft',friend:'tula',icon:'⛵',ask:'Tula wants to build a raft! Can you find a log, a big leaf and a rope?',fin:'Hooray! Tula’s raft is ready! Splash!',
+    items:[{k:'log',e:'🪵',name:'a log'},{k:'leaf',e:'🍃',name:'a big leaf'},{k:'rope',e:'🪢',name:'a rope'}]},
+  {id:'cake',friend:'kiki',icon:'🎂',ask:'Kiki wants to bake a fruit cake! Can you find a banana, a coconut and strawberries?',fin:'Yum! Kiki baked a fruit cake!',
+    items:[{k:'banana',e:'🍌',name:'a banana'},{k:'coconut',e:'🥥',name:'a coconut'},{k:'berry',e:'🍓',name:'strawberries'}]},
+  {id:'snowman',friend:'momo',icon:'⛄',ask:'Momo is building a snowman! Can you find a carrot, a scarf and a hat?',fin:'Hello, Mister Snowman!',
+    items:[{k:'carrot',e:'🥕',name:'a carrot'},{k:'scarf',e:'🧣',name:'a scarf'},{k:'hat',e:'🎩',name:'a hat'}]},
+  {id:'kite',friend:'fizz',icon:'🪁',ask:'Fizz wants to make a kite! Can you find paper, a ribbon and some string?',fin:'Whee! Fizz’s kite is flying!',
+    items:[{k:'paper',e:'📜',name:'paper'},{k:'ribbon',e:'🎀',name:'a ribbon'},{k:'string',e:'🧵',name:'string'}]}];
+const qState=()=>{const s=(loadProg().island||{});return{q:s.quests||{},bag:s.bag||[]}};
+const qSave=f=>saveProg(p=>{const s=p.island=p.island||{};s.quests=s.quests||{};s.bag=s.bag||[];f(s)});
+function activeQuest(){const met=metNow(),{q}=qState();return QUESTS.find(Q=>met[Q.friend]&&!(q[Q.id]||{}).done)||null}
+const got=(Q,k)=>!!((qState().q[Q.id]||{}).got||{})[k];
+
+// what each thing adds to the build
+const mat=c=>lam(c);
+const BUILDS={
+  raft:{base:g=>{},log:g=>{for(let i=-2;i<=2;i++)part(g,new THREE.CylinderGeometry(.28,.28,3,8),mat('#a0703d'),[i*.56,.3,0],null,[Math.PI/2,0,0])},
+    leaf:g=>{part(g,new THREE.CylinderGeometry(.07,.07,3,6),mat('#7a5236'),[0,1.9,0]);part(g,new THREE.SphereGeometry(1,10,8),mat('#40c057'),[.45,2.2,0],[.12,1.1,.8])},
+    rope:g=>{for(const z of[-1,1])part(g,new THREE.TorusGeometry(1.45,.07,6,20),mat('#e9c46a'),[0,.32,z*.9],[1,.35,1])}},
+  cake:{base:g0=>{const g=new THREE.Group();g.scale.setScalar(1.35);g0.add(g);for(const [x,z] of[[-.9,-.6],[.9,-.6],[-.9,.6],[.9,.6]])box(g,.14,.9,.14,'#8b5a3c',[x,.45,z]);box(g,2.2,.14,1.6,'#8b5a3c',[0,.95,0]);
+      part(g,new THREE.CylinderGeometry(.75,.75,.45,16),mat('#f4c27a'),[0,1.25,0])},
+    banana:g=>{part(g,new THREE.CylinderGeometry(.77,.77,.12,16),mat('#ffe066'),[0,1.53,0]);part(g,new THREE.CylinderGeometry(.72,.72,.38,16),mat('#f4c27a'),[0,1.78,0])},
+    coconut:g=>{part(g,new THREE.CylinderGeometry(.76,.76,.1,16),mat('#ffffff'),[0,2.02,0])},
+    berry:g=>{for(let i=0;i<6;i++){const a=i*Math.PI/3;part(g,new THREE.SphereGeometry(.13,8,6),mat('#e03131'),[Math.cos(a)*.45,2.14,Math.sin(a)*.45])}
+      part(g,new THREE.CylinderGeometry(.04,.04,.35,6),mat('#74c0fc'),[0,2.3,0]);part(g,new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:'#ffd43b'}),[0,2.52,0])}},
+  snowman:{base:g=>{part(g,new THREE.SphereGeometry(1.05,14,10),mat('#ffffff'),[0,.95,0]);part(g,new THREE.SphereGeometry(.75,14,10),mat('#ffffff'),[0,2.3,0]);
+      part(g,new THREE.SphereGeometry(.55,14,10),mat('#ffffff'),[0,3.35,0]);for(const x of[-.2,.2])part(g,new THREE.SphereGeometry(.07,6,5),mat('#222'),[x,3.45,.5])},
+    carrot:g=>{part(g,new THREE.ConeGeometry(.12,.6,8),mat('#ff922b'),[0,3.32,.75],null,[Math.PI/2,0,0])},
+    scarf:g=>{part(g,new THREE.TorusGeometry(.55,.13,8,18),mat('#e03131'),[0,2.9,0],null,[Math.PI/2,0,0]);box(g,.25,.8,.1,'#e03131',[.35,2.55,.5])},
+    hat:g=>{part(g,new THREE.CylinderGeometry(.6,.6,.06,16),mat('#222'),[0,3.82,0]);part(g,new THREE.CylinderGeometry(.38,.38,.6,16),mat('#222'),[0,4.12,0])}},
+  kite:{base:g=>{},
+    paper:g=>{const k=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,1.3),new THREE.Vector2(.85,0),new THREE.Vector2(0,-1.6),new THREE.Vector2(-.85,0)])),
+      new THREE.MeshLambertMaterial({color:'#ff6b6b',side:THREE.DoubleSide}));k.name='kitebody';k.position.set(0,.15,0);k.rotation.x=-Math.PI/2;k.castShadow=true;g.add(k)},
+    ribbon:g=>{for(let i=0;i<4;i++)box(g,.4,.04,.16,['#ffd43b','#4dabf7','#69db7c','#da77f2'][i],[0,.1,1.9+i*.5]).name='tail'},
+    string:g=>{part(g,new THREE.TorusGeometry(.35,.12,8,14),mat('#f8f9fa'),[1.6,.2,.4],null,[Math.PI/2,0,0])}}};
+
+function needBubble(Q){
+  const miss=Q.items.filter(it=>!got(Q,it.k)),c=document.createElement('canvas');c.width=300;c.height=170;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.15)';x.lineWidth=6;x.beginPath();x.roundRect(8,8,284,120,55);x.fill();x.stroke();
+  for(const [cx,cy,r] of[[120,142,14],[100,160,8]]){x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.stroke()}
+  x.font='68px "Apple Color Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';
+  const n=Math.max(1,miss.length);miss.forEach((it,i)=>x.fillText(it.e,150+(i-(n-1)/2)*88,72));
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+
+const quest={ws:{},picks:{},friend:null,friendKey:null,busy:false};
+for(const Q of QUESTS){
+  const sp=addSpot('w_'+Q.id,PLACES['w_'+Q.id],Q.icon,'#ffd43b',()=>atWorkshop(Q),g=>{BUILDS[Q.id].base(g)});
+  sp.build=new THREE.Group();sp.g.add(sp.build);sp.parts={};if(Q.id==='cake')sp.build.scale.setScalar(1.35);
+  quest.ws[Q.id]=sp;
+  for(const it of Q.items){const ps=addSpot('q_'+it.k,PLACES['q_'+it.k],it.e,'#b2f2bb',()=>pickUp(Q,it));ps.icon.position.y=2;ps.item=it;quest.picks[it.k]=ps}
+}
+// put the pieces that were already brought on the build (also on load)
+function showBuild(Q){const sp=quest.ws[Q.id];
+  for(const it of Q.items)if(got(Q,it.k)&&!sp.parts[it.k]){const g=new THREE.Group();BUILDS[Q.id][it.k](g);
+    for(const ch of g.children)ch.position.y+=Math.max(H(sp.g.position.x+ch.position.x,sp.g.position.z+ch.position.z),.02)-sp.g.position.y;
+    sp.build.add(g);sp.parts[it.k]=g}}
+function refreshQuests(){
+  const A=activeQuest(),{q,bag}=qState();quest.kiteDone=!!(q.kite||{}).done;
+  for(const Q of QUESTS){const sp=quest.ws[Q.id],st=q[Q.id]||{},isA=Q===A;
+    sp.g.visible=isA||!!st.done;sp.active=isA;sp.ring.visible=isA;sp.icon.visible=isA;
+    if(isA){sp.icon.material.map=needBubble(Q);sp.icon.scale.set(4.6,2.6,1);sp.icon.material.needsUpdate=true}
+    showBuild(Q);
+    for(const it of Q.items){const ps=quest.picks[it.k],show=isA&&!got(Q,it.k)&&!bag.includes(it.k);ps.g.visible=show;ps.active=show}}
+  // the friend whose project it is waits at the workshop
+  const want=A?A.friend:null;
+  if(quest.friendKey!==want){
+    if(quest.friend){scene.remove(quest.friend);const old=quest.friendKey;if(old&&metNow()[old])addFollower(old,quest.friend.position.clone())}
+    quest.friend=null;quest.friendKey=want;
+    if(want){const i=followers.findIndex(f=>f.k===want);if(i>=0){scene.remove(followers[i].o);followers.splice(i,1)}
+      const o=FRIEND_INFO[want].make();o.scale.setScalar(FRIEND_INFO[want].scale);const w=quest.ws[A.id].g.position;
+      o.position.set(w.x-2.6,0,w.z+1.2);o.position.y=groundY(o.position.x,o.position.z);scene.add(o);quest.friend=o}}
+  renderBag();
+}
+// the backpack: what Pip is carrying, shown as pictures at the bottom of the screen
+const bagEl=document.createElement('div');bagEl.id='bag';document.body.appendChild(bagEl);
+function renderBag(){const {bag}=qState(),em=k=>{for(const Q of QUESTS)for(const it of Q.items)if(it.k===k)return it.e};
+  bagEl.innerHTML=bag.map(k=>`<span>${em(k)}</span>`).join('');bagEl.hidden=!bag.length}
+function pickUp(Q,it){
+  if(Q!==activeQuest())return;
+  qSave(s=>{if(!s.bag.includes(it.k))s.bag.push(it.k)});
+  sfx.good();burstAt(quest.picks[it.k].g.position.clone().setY(quest.picks[it.k].g.position.y+1.5),12);
+  say('You found '+it.name+'! Bring it to '+FRIENDS[Q.friend].name+'!');refreshQuests();
+  bagEl.classList.remove('pop');void bagEl.offsetWidth;bagEl.classList.add('pop');
+}
+async function atWorkshop(Q){
+  if(quest.busy)return;const {bag}=qState(),mine=Q.items.filter(it=>bag.includes(it.k));
+  hopFriend();
+  if(!mine.length){const miss=Q.items.filter(it=>!got(Q,it.k)).map(it=>it.name);
+    say(Q.items.every(it=>!got(Q,it.k))?Q.ask:FRIENDS[Q.friend].name+' still needs '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'!');return}
+  quest.busy=true;P.busy=true;
+  for(const it of mine){
+    qSave(s=>{s.bag=s.bag.filter(k=>k!==it.k);const st=s.quests[Q.id]=s.quests[Q.id]||{got:{}};st.got=st.got||{};st.got[it.k]=Date.now()});
+    showBuild(Q);renderBag();const sp=quest.ws[Q.id];sp.icon.material.map=needBubble(Q);sp.icon.material.needsUpdate=true;
+    tone(660,.12,'triangle',.1);tone(990,.18,'triangle',.08,null,.1);burstAt(sp.g.position.clone().setY(sp.g.position.y+2),10);addStars(1);hopFriend();
+    say(it.name[0].toUpperCase()+it.name.slice(1)+'! Thank you!');await wait(1400)}
+  if(Q.items.every(it=>got(Q,it.k))){
+    qSave(s=>{s.quests[Q.id].done=Date.now()});
+    sfx.good();hopFriend();say(Q.fin);banner(Q.icon+' '+Q.fin);addStars(3);
+    const sp=quest.ws[Q.id];for(let i=0;i<5;i++)setTimeout(()=>burstAt(sp.g.position.clone().setY(sp.g.position.y+2+Math.random()*2),14),i*250);
+    if(Q.id==='kite')quest.kiteT=0;
+    await wait(3800);P.busy=false;quest.busy=false;refreshQuests();
+    const N=activeQuest();if(N)setTimeout(()=>say('Now '+FRIENDS[N.friend].name+' needs help! Let’s go and see!'),600);
+    return}
+  P.busy=false;quest.busy=false;refreshQuests();
+}
+function hopFriend(){quest.hop=.5}
+function updateQuests(dt,time){
+  const f=quest.friend;
+  if(f){const fa=f.userData.anim;if(fa)fa(time*2,false,dt,time);
+    quest.hop=Math.max(0,(quest.hop||0)-dt);const base=groundY(f.position.x,f.position.z);f.position.y=base+(quest.hop>0?Math.sin(quest.hop/.5*Math.PI)*1.1:0);
+    const face=Math.atan2(P.pos.x-f.position.x,P.pos.z-f.position.z);let d=face-f.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));f.rotation.y+=d*Math.min(1,dt*3);
+    if(f.userData.wings)f.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.3+Math.sin(time*3)*.4))}
+  // a finished kite flies above its workshop
+  const ks=quest.ws.kite;if(ks.g.visible&&quest.kiteDone){const body=ks.parts.paper&&ks.parts.paper.children[0];
+    if(body){quest.kiteT=Math.min(1,(quest.kiteT??1)+dt*.4);const k=quest.kiteT,e=k*k*(3-2*k);
+      ks.parts.paper.position.set(Math.sin(time*.9)*1.5*e,5.5*e,-2.5*e);body.rotation.set(-Math.PI/2+1.25*e,0,Math.sin(time*1.3)*.25*e);
+      if(ks.parts.ribbon)ks.parts.ribbon.position.copy(ks.parts.paper.position).add(new V3(0,-1.5*e,-1.2*e));
+      if(ks.parts.ribbon)ks.parts.ribbon.rotation.x=1.1*e;
+      if(ks.parts.string){if(!quest.kiteLine){quest.kiteLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]),new THREE.LineBasicMaterial({color:'#ffffff'}));ks.g.add(quest.kiteLine)}
+        const a=ks.parts.string.children[0].position,b=ks.parts.paper.position,pos=quest.kiteLine.geometry.attributes.position;
+        pos.setXYZ(0,a.x,a.y,a.z);pos.setXYZ(1,b.x,b.y+ks.parts.paper.children[0].position.y,b.z);pos.needsUpdate=true}}}
+}
+refreshQuests();
 
 addSpot('map',PLACES.map,'🗺️','#c08552',()=>startHunt(),g=>{
   const post=new THREE.Mesh(new THREE.BoxGeometry(.3,2.4,.3),lam('#8b5a3c'));post.position.y=1.2;g.add(post);
@@ -1171,6 +1312,8 @@ function hintTarget(){
   const found=foundNow(),met=metNow(),list=[];
   for(const id in HIDDEN)if(!found[id])list.push(PLACES['g_'+id]);
   for(const k in FRIEND_SPOT)if(!met[k])list.push(PLACES[FRIEND_SPOT[k]]);
+  const A=activeQuest();if(A){const {bag}=qState();
+    if(A.items.some(it=>bag.includes(it.k)))list.push(PLACES['w_'+A.id]);else for(const it of A.items)if(!got(A,it.k))list.push(PLACES['q_'+it.k])}
   let best=null,bd=1e9;for(const [x,z] of list){const d=Math.hypot(x-P.pos.x,z-P.pos.z);if(d<bd&&d>4){bd=d;best=[x,z]}}return best}
 function updateHint(dt,moving){
   const busy=moving||P.target||P.route||P.busy||mg||shower||!panel.hidden||!primed;
@@ -1217,14 +1360,14 @@ function frame(now){
   for(const s of spots){if(!s.g.visible)continue;s.icon.position.y=4.6+Math.sin(time*2.5+s.g.position.x)*.25;s.ring.material.opacity=.45+Math.sin(time*3)*.3;
     if(s.g.userData.spin)s.g.userData.spin.rotation.y+=dt;if(s.g.userData.cloth)s.g.userData.cloth.rotation.y=Math.sin(time*3)*.25;}
   if(tapRing.visible){tapT+=dt;const k=Math.min(1,tapT/.9);drapeTap(tapSize*(.7+.45*(1-(1-k)*(1-k))));tapRing.material.opacity=Math.max(0,1-k*k);if(tapT>.9)tapRing.visible=false}
-  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateToys(dt);
+  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateQuests(dt,time);updateToys(dt);
   if(!hedgeWon){const c=HM.cellOf(P.pos.x,P.pos.z);if(c&&c[0]===HM.goal[0]&&c[1]===HM.goal[1]){hedgeWon=true;sfx.good();addStars(3);burstAt(P.pos,18);banner('🌿 You found the way through the maze!');
     saveProg(p=>{const s=p.island=p.island||{};s.hedge=(s.hedge||0)+1})}}
   for(const k in homes)if(homes[k].visible){const ha=homes[k].userData.anim;if(ha){ha(0,false,dt,time);continue}homes[k].position.y=homes[k].userData.baseY+Math.abs(Math.sin(time*2+k.length))*.12}
   if(!mg||mg==='map')renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H,Hbase,zoneAt,PLACES,scene,renderer,HIDDEN,get amb(){return amb},castle,ball,castleSpot,ballSpot,hintSparks,get idleT(){return idleT}};
+if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H,Hbase,zoneAt,PLACES,scene,renderer,HIDDEN,quest,QUESTS,activeQuest,refreshQuests,get amb(){return amb},castle,ball,castleSpot,ballSpot,hintSparks,get idleT(){return idleT}};
 $('score').textContent=jar;
 setHuntVisibility();
 renderer.render(scene,camera);$('loading').classList.add('gone');

@@ -78,6 +78,11 @@ and a beach ball (west beach) that give a star each, ambient sounds made in code
 (stream, waves, jungle birds; parent toggle "Island sounds"), and an idle hint
 (after ~10 s standing still, sparkles drift toward the nearest unfound game or
 unmet friend). Trees keep 8.5 units clear of every place in `PLACES`.
+Friends' projects (`QUESTS`): one at a time in order (raft, cake, snowman, kite), for
+met friends only. The friend waits at the workshop `PLACES.w_<id>` instead of
+following, with a bubble of what is still missing; the things are spots at
+`PLACES.q_<item>`, carried in `progress.island.bag` and saved per project in
+`progress.island.quests[id].got/done`. Each thing adds a piece to `BUILDS[id]`.
 From about 6 pm to 6 am by the iPad's clock the island fades to a sunset look with
 fireflies, crickets and quieter sounds (parent setting "Evening light": by the
 clock / always day / always evening; `?evening` forces it for testing).
