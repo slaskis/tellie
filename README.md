@@ -40,10 +40,10 @@ Games:
   there; letter beads (A–Z) and shape beads are found lying around the island (a new
   handful every day, the child's name letters first). Pip says each bead and reads
   the letters on a finished piece.
-- **Bead Pop** — draw a line along three or more beads that look the same, in a row
-  or a column; they pop, Pip counts them, and new beads fall in from the top. Fill
+- **Bead Pop** — draw a line along three or more beads that look the same (up, down,
+  left and right, round corners too); they pop, Pip counts them, and new beads fall in from the top. Fill
   the jar to finish a round. Grows from a 5 × 5 board with three kinds to 7 × 7 with
-  six. There is always a line to find. Easy mode: tap a bead to pop its line.
+  six. There is always a line to find. Easy mode: tap a bead to pop its group.
 - **Pip's Island** — a 3D island (three.js, works offline) with beach, jungle,
   meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
   log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,

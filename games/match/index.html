@@ -88,9 +88,9 @@ body{background:linear-gradient(#e7f5ff,#d0ebff)}
 <div id="panel" hidden>
   <div class="card">
     <h2>Parent settings</h2>
-    <p>Draw a line along three or more beads that look the same, in a row or a column. They pop, Pip counts them, and new beads fall in from the top. Fill the jar to finish a round. There is always a line to find; if not, the beads shuffle by themselves.</p>
+    <p>Draw a line along three or more beads that look the same; the line can go up, down, left and right and turn corners (no diagonals). They pop, Pip counts them, and new beads fall in from the top. Fill the jar to finish a round. There is always a line to find; if not, the beads shuffle by themselves.</p>
     <div class="opts" id="levels"></div>
-    <label><input type="checkbox" id="tap"> Easy: tapping a bead pops its whole line (no drawing needed)</label>
+    <label><input type="checkbox" id="tap"> Easy: tapping a bead pops its whole group (no drawing needed)</label>
     <label><input type="checkbox" id="voice"> Read out loud (counts the beads)</label>
     <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
   </div>
@@ -242,10 +242,12 @@ function showMeter(){const land=innerWidth>=innerHeight*1.1,f=$('fill').style,k=
   if(land){f.width='';f.height=(k*100)+'%';f.left=f.right='0';f.top=''}else{f.height='100%';f.width=(k*100)+'%';f.right='auto'}}
 
 // ---------- the board ----------
-function runs(){ // every straight line of 3+ the same, as lists of cells
-  const out=[];
-  for(let r=0;r<N;r++){let c=0;while(c<N){let e=c;while(e+1<N&&grid[r][e+1].kind===grid[r][c].kind)e++;if(e-c>=2)out.push(Array.from({length:e-c+1},(_,i)=>[r,c+i]));c=e+1}}
-  for(let c=0;c<N;c++){let r=0;while(r<N){let e=r;while(e+1<N&&grid[e+1][c].kind===grid[r][c].kind)e++;if(e-r>=2)out.push(Array.from({length:e-r+1},(_,i)=>[r+i,c]));r=e+1}}
+function runs(){ // every group of 3+ touching beads that look the same (up, down, left, right), as lists of cells
+  const out=[],seen=new Set();
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(seen.has(r*N+c))continue;const k=grid[r][c].kind,g=[],st=[[r,c]];seen.add(r*N+c);
+    while(st.length){const [a,b]=st.pop();g.push([a,b]);for(const [dr,dc] of[[1,0],[-1,0],[0,1],[0,-1]]){const y=a+dr,x=b+dc;
+      if(y>=0&&y<N&&x>=0&&x<N&&!seen.has(y*N+x)&&grid[y][x].kind===k){seen.add(y*N+x);st.push([y,x])}}}
+    if(g.length>=3)out.push(g)}
   return out}
 function ensureLine(fresh){ // there must always be something to find: if not, quietly make one (preferring new beads)
   if(runs().length)return;
@@ -301,7 +303,7 @@ board.addEventListener('pointerdown',e=>{
   e.preventDefault();audio();
   const size=Math.max(e.width||0,e.height||0),edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
   sparkle(e.clientX,e.clientY,size>110||edge);if(size>110||edge)return;
-  if(!primed){primed=true;say(S.tap?'Tap a bead that has two friends in a line!':'Draw a line along three beads that are the same!');return}
+  if(!primed){primed=true;say(S.tap?'Tap a bead that has two friends next to it!':'Draw a line along three beads that are the same!');return}
   if(busy||dragId!==null)return;
   const at=cellAt(e.clientX,e.clientY);if(!at)return;
   dragId=e.pointerId;moved=false;sel=[at];dir=null;drawLine();tone(600,.05,'sine',.04);board.setPointerCapture?.(e.pointerId);
@@ -311,8 +313,8 @@ board.addEventListener('pointermove',e=>{
   const last=sel[sel.length-1];if(at[0]===last[0]&&at[1]===last[1])return;
   // going back along the line takes the last bead off
   if(sel.length>1){const prev=sel[sel.length-2];if(at[0]===prev[0]&&at[1]===prev[1]){sel.pop();if(sel.length===1)dir=null;drawLine();return}}
-  const dr=at[0]-last[0],dc=at[1]-last[1];if(Math.abs(dr)+Math.abs(dc)!==1)return;   // only next door, no diagonals
-  const d=dr?'v':'h';if(dir&&d!==dir)return;
+  const dr=at[0]-last[0],dc=at[1]-last[1];if(Math.abs(dr)+Math.abs(dc)!==1)return;   // only next door (any way round a corner), no diagonals
+  const d=dr?'v':'h';
   if(sel.some(([r,c])=>r===at[0]&&c===at[1]))return;
   const k=grid[sel[0][0]][sel[0][1]].kind;if(grid[at[0]][at[1]].kind!==k){if(!moved){moved=true}return}
   moved=true;dir=d;sel.push(at);tone([523,587,659,784,880,988,1047][Math.min(sel.length-1,6)],.08,'triangle',.06);drawLine();
@@ -320,11 +322,8 @@ board.addEventListener('pointermove',e=>{
 function up(e){
   if(e.pointerId!==dragId)return;dragId=null;
   if(sel.length>=3){const s=sel.slice();clearSel();pop(s);return}
-  if(sel.length===1&&!moved&&S.tap){const [r,c]=sel[0],k=grid[r][c].kind;
-    let a=c,b=c;while(a>0&&grid[r][a-1].kind===k)a--;while(b<N-1&&grid[r][b+1].kind===k)b++;
-    let u=r,d=r;while(u>0&&grid[u-1][c].kind===k)u--;while(d<N-1&&grid[d+1][c].kind===k)d++;
-    const h=b-a+1,v=d-u+1;clearSel();
-    if(Math.max(h,v)>=3){pop(h>=v?Array.from({length:h},(_,i)=>[r,a+i]):Array.from({length:v},(_,i)=>[u+i,c]));return}}
+  if(sel.length===1&&!moved&&S.tap){const [r,c]=sel[0],g=runs().find(g=>g.some(([a,b])=>a===r&&b===c));clearSel();
+    if(g){g.sort((p,q)=>Math.hypot(p[0]-r,p[1]-c)-Math.hypot(q[0]-r,q[1]-c));pop(g);return}}
   for(const [r,c] of sel){const el=grid[r][c].el;el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig')}
   if(sel.length>1)tone(300,.12,'sine',.06);clearSel();
 }
