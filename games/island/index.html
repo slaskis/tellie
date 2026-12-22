@@ -289,16 +289,18 @@ const WATER_DROP=.95;   // water surface sits this far below the old ground line
 function carve(x,z){const d=STREAM.near(x,z).d;return d>3.4?0:1.7*(1-smooth(1.1,3.4,d))}
 function H(x,z){return Hbase(x,z)-carve(x,z)}
 // the three ways over: a log up the mountain, stepping stones (the Counting Bridge game) and a footbridge near the beach
-const CROSS=[{f:.17,kind:'log'},{f:.46,kind:'stones'},{f:.72,kind:'bridge'}].map(c=>Object.assign(c,STREAM.at(c.f),{w:0}));
+const CROSS=[{f:.17,kind:'log'},{f:.46,kind:'stones'},{f:.63,kind:'bridge'}].map(c=>Object.assign(c,STREAM.at(c.f),{w:0}));
 CROSS.forEach(c=>c.w=Hbase(c.x,c.z)-WATER_DROP);
 const nearCross=(x,z,r)=>CROSS.find(c=>Math.hypot(x-c.x,z-c.z)<(r||2.7));
+// on the walkway itself: near a crossing AND within its width (not just anywhere in the circle around it)
+const onDeck=(x,z)=>{const c=nearCross(x,z,3.2);return!!c&&Math.abs((x-c.x)*c.tx+(z-c.z)*c.tz)<1.15};
 // height Pip stands at: the ground, or the stones/log/bridge deck when on a crossing
 function groundY(x,z){let y=Math.max(H(x,z),.02);const c=nearCross(x,z,2.6);
   if(c&&STREAM.near(x,z).d<2.4){const along=Math.abs((x-c.x)*-c.tz+(z-c.z)*c.tx);
     y=Math.max(y,c.kind==='bridge'?c.w+.75+.55*Math.max(0,1-(along/2.4)**2):c.w+(c.kind==='log'?.5:.3))}
   return y}
 // stepping into the water is blocked, except on a crossing
-function streamBlocked(ax,az,bx,bz){const nb=STREAM.near(bx,bz).d;if(nb>1.5||nearCross(bx,bz)||Hbase(bx,bz)<.2)return false;return nb<STREAM.near(ax,az).d}
+function streamBlocked(ax,az,bx,bz){const nb=STREAM.near(bx,bz).d;if(nb>1.5||onDeck(bx,bz)||Hbase(bx,bz)<.2)return false;return nb<STREAM.near(ax,az).d}
 function zoneAt(x,z){if(STREAM.near(x,z).d<2.2&&H(x,z)>.2)return 'stream';const h=H(x,z);if(h<1.6)return 'beach';if(h>9)return 'mountain';if(x<-8*WS)return 'jungle';return 'meadow'}
 const ZONES={stream:'🌊 Stream',beach:'🏖️ Beach',jungle:'🌿 Jungle',mountain:'⛰️ Mountain',meadow:'🌼 Meadow'};
 
@@ -1278,14 +1280,28 @@ document.addEventListener('pointermove',e=>{
 });
 for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(e.pointerId===dragId)dragId=null});
 function crossingRoute(p){
-  const ax=P.pos.x,az=P.pos.z,len=Math.hypot(p.x-ax,p.z-az),n=Math.ceil(len/.6);let wet=false;
-  for(let i=1;i<=n;i++){const x=ax+(p.x-ax)*i/n,z=az+(p.z-az)*i/n;if(STREAM.near(x,z).d<1.5&&!nearCross(x,z)&&Hbase(x,z)>.2){wet=true;break}}
-  if(!wet)return null;
-  const sa=STREAM.side(ax,az);if(sa===STREAM.side(p.x,p.z)&&STREAM.near(p.x,p.z).d>1.5)return null;
+  const ax=P.pos.x,az=P.pos.z,len=Math.hypot(p.x-ax,p.z-az),n=Math.ceil(len/.3);
+  const wetAt=(x,z)=>{const sd=STREAM.near(x,z).d;return!onDeck(x,z)&&((sd<1.8&&Hbase(x,z)>-.5)||(sd<3.6&&H(x,z)<.2))};   // the stream and its low banks by the beach can't be waded
+  // which bank is Pip on, and which bank is the line heading to? (judged just before and just after the water)
+  let first=-1,last=-1;for(let i=1;i<=n;i++){const x=ax+(p.x-ax)*i/n,z=az+(p.z-az)*i/n;if(wetAt(x,z)){if(first<0)first=i;last=i}}
+  if(first<0)return null;
+  const pt=i=>{i=Math.max(0,Math.min(n,i));return[ax+(p.x-ax)*i/n,az+(p.z-az)*i/n]};
+  const sa=STREAM.side(...pt(first-14)),sb=STREAM.side(...pt(last+14));
+  if(sa===sb&&STREAM.near(p.x,p.z).d>1.5)return null;
   const c=CROSS.slice().sort((u,v)=>(Math.hypot(ax-u.x,az-u.z)+Math.hypot(p.x-u.x,p.z-u.z))-(Math.hypot(ax-v.x,az-v.z)+Math.hypot(p.x-v.x,p.z-v.z)))[0];
   const nx=-c.tz,nz=c.tx,end={x:p.x,z:p.z};
   const ne=STREAM.near(end.x,end.z);if(ne.d<1.8){const s2=-sa;end.x=c.x+nx*3.4*s2;end.z=c.z+nz*3.4*s2}
   return[{x:c.x+nx*3.4*sa,z:c.z+nz*3.4*sa},{x:c.x,z:c.z},{x:c.x-nx*3.4*sa,z:c.z-nz*3.4*sa},end];
+}
+// walking past the hedge maze from outside: go round its corners instead of bumping into the hedge
+function mazeDetour(p){
+  const ax=P.pos.x,az=P.pos.z,hits=(x1,z1,x2,z2)=>{const n=Math.ceil(Math.hypot(x2-x1,z2-z1)/.4);for(let i=1;i<n;i++){if(HM.inside(x1+(x2-x1)*i/n,z1+(z2-z1)*i/n,.5))return true}return false};
+  if(!hits(ax,az,p.x,p.z))return null;
+  const m=2,X0=HM.x0-m,X1=HM.x0+HM.n*HM.cs+m,Z0=HM.z0-m,Z1=HM.z0+HM.n*HM.cs+m,C=[[X0,Z0],[X1,Z0],[X1,Z1],[X0,Z1]];
+  let best=null,bl=1e9;const len=pts=>{let l=0,x=ax,z=az;for(const [u,v] of pts){l+=Math.hypot(u-x,v-z);x=u;z=v}return l};
+  const ok=pts=>{let x=ax,z=az;for(const [u,v] of pts){if(hits(x,z,u,v))return false;x=u;z=v}return true};
+  for(let i=0;i<4;i++){for(const seq of[[C[i]],[C[i],C[(i+1)%4]],[C[i],C[(i+3)%4]]]){const pts=[...seq,[p.x,p.z]];if(ok(pts)){const l=len(pts);if(l<bl){bl=l;best=pts}}}}
+  return best&&best.map(([x,z])=>({x,z}));
 }
 function walkTo(p,spot,dragging){
   if(shower)return;
@@ -1295,6 +1311,7 @@ function walkTo(p,spot,dragging){
     showTap(p,spot,dragging);return}
   // across the stream? walk via the nearest crossing
   const cr=crossingRoute(p);if(cr){P.route=cr;P.target=null;P.action=spot;showTap(p,spot,dragging);return}
+  const md=mazeDetour(p);if(md){P.route=md;P.target=null;P.action=spot;showTap(p,spot,dragging);return}
   P.target=new V3(p.x,0,p.z);P.action=spot;
   showTap(p,spot,dragging);
   if(spot&&P.pos.distanceTo(spot.g.position)<3.2){P.target=null;arrive(spot)}
@@ -1421,7 +1438,7 @@ function frame(now){
     const dx=P.target.x-P.pos.x,dz=P.target.z-P.pos.z,d=Math.hypot(dx,dz),stop=P.action?2.6:.15;
     if(d>stop){
       const st=Math.min(d-stop+.01,speed*dt),nx=P.pos.x+dx/d*st,nz=P.pos.z+dz/d*st;
-      if((H(nx,nz)<.2&&!nearCross(nx,nz))||HM.blocked(P.pos.x,P.pos.z,nx,nz)||streamBlocked(P.pos.x,P.pos.z,nx,nz)){P.target=null;P.action=null;if(HM.inside(nx,nz,.5))tone(180,.12,'sine',.05)}
+      if((H(nx,nz)<.2&&!onDeck(nx,nz))||HM.blocked(P.pos.x,P.pos.z,nx,nz)||streamBlocked(P.pos.x,P.pos.z,nx,nz)){P.target=null;P.action=null;if(HM.inside(nx,nz,.5))tone(180,.12,'sine',.05)}
       else{P.pos.x=nx;P.pos.z=nz;moving=true;const want=Math.atan2(dx,dz);let diff=want-P.heading;diff=Math.atan2(Math.sin(diff),Math.cos(diff));P.heading+=diff*Math.min(1,dt*10)}
     }else{const sp=P.action;P.target=null;if(sp)arrive(sp)}
   }
@@ -1446,7 +1463,7 @@ function frame(now){
   if(!mg||mg==='map')renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H,Hbase,zoneAt,PLACES,scene,renderer,HIDDEN,beads,setupBeads,quest,QUESTS,activeQuest,refreshQuests,get amb(){return amb},castle,ball,castleSpot,ballSpot,hintSparks,get idleT(){return idleT}};
+if(location.search.includes('test'))window.__island={STREAM,CROSS,HM,followers,P,spots,walkTo,flags,chest,get hunt(){return hunt},get beach(){return beach},get jg(){return jg},get shower(){return shower},camera,H,Hbase,zoneAt,PLACES,scene,renderer,HIDDEN,CROSS,nearCross,beads,setupBeads,quest,QUESTS,activeQuest,refreshQuests,get amb(){return amb},castle,ball,castleSpot,ballSpot,hintSparks,get idleT(){return idleT}};
 $('score').textContent=jar;
 setHuntVisibility();
 renderer.render(scene,camera);$('loading').classList.add('gone');
