@@ -431,7 +431,7 @@ const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROS
 // scale the hand-placed spots with the island, and nudge any that ended up in the surf a little inland
 for(const k in PLACES){if(k==='g_bridge'||k==='g_maze'||k==='summit')continue;const p=PLACES[k];p[0]*=WS;p[1]*=WS;
   for(let i=0;i<40&&Hbase(p[0],p[1])<.6;i++){p[0]*=.97;p[1]*=.97}}
-const CLEAR=Object.values(PLACES);
+const CLEAR=[...Object.values(PLACES),...CROSS.map(c=>[c.x,c.z])];   // keep trees off the crossings too
 const nearPlace=(x,z,r)=>CLEAR.some(([px,pz])=>Math.hypot(x-px,z-pz)<r);
 
 // ---------- plants and rocks (instanced) ----------
