@@ -1102,9 +1102,10 @@ async function atSteve(){
   d.o.userData.eat=true;for(let i=0;i<7;i++){tone(900+Math.random()*700,.04,'square',.03);await wait(230)}d.o.userData.eat=false;d.food.visible=false;addStars(1);burstAt(shy.spot.g.position.clone().setY(shy.spot.g.position.y+2),10);
   for(let i=0;i<22;i++)tone(105,.045,'triangle',.09,null,i*.06);   // purr
   if(trust>=2){shySave(s=>s.trust=3);await wait(900);befriend('steve',shy.spot.g.position);refreshSteve();await wait(5200);shy.busy=P.busy=false;discover('steve');return}
-  say(trust?'Steve came out of his box! He likes you.':'Look! Steve is peeking out. He likes that!');shy.full=120;await wait(2600);shy.walk=null;shy.busy=P.busy=false;refreshSteve(true)}
+  say(trust?'Steve came out of his box! He likes you.':'Look! Steve is peeking out. He likes that!');shy.full=Date.now()+120000;await wait(2600);shy.walk=null;shy.busy=P.busy=false;refreshSteve(true)}
 function updateSteve(dt,time){
-  if(shy.full){shy.full=Math.max(0,shy.full-dt);if(!shy.full)refreshSteve()}
+  // full until a time on the clock, so it also passes while the iPad sleeps or another app is open; then he calls Pip
+  if(shy.full&&Date.now()>shy.full&&!P.busy&&!mg&&!shower){shy.full=0;refreshSteve();mew();const t=TREATS[shyState().trust];setTimeout(()=>say('Steve is hungry again! Can you find him '+t.name+'?'),600)}
   const o=shy.d.o;if(shy.d.dark.visible)shy.d.eyes.scale.y=(time%3.7)<.14?.1:1,shy.d.eyes.position.y=shy.d.eyes.scale.y<1?.7:0;
   if(!o.visible)return;o.userData.tail.visible=o.position.z>1.1||Math.abs(o.position.x)>.6;const w=shy.walk;   // no tail through the lid
 let moving=false;

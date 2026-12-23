@@ -96,7 +96,7 @@ the bead game's parent panel) come first. Pip's Beads uses them without limit.
 Steve is shy: he lives in a box at `PLACES.g_steve` and wants one treat per visit (`TREATS`, spots at
 `PLACES.t_<treat>`, carried in the bag as `t_<treat>`). `progress.island.steve.trust` goes 0 hiding, 1 peeking,
 2 beside the box, 3 a friend; only then does his spot open Steve's Kitchen. After a treat he is full until
-the island is opened again, or for two minutes.
+the island is opened again, or for two minutes by the clock (also while the app is in the background); then he meows.
 From about 6 pm to 6 am by the iPad's clock the island fades to a sunset look with
 fireflies, crickets and quieter sounds (parent setting "Evening light": by the
 clock / always day / always evening; `?evening` forces it for testing).
