@@ -42,7 +42,8 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
 - Shared characters: Pip (a little orange dragon with teal spikes, horns and tiny
   wings), Moon, and Pip's friends Tula (turtle, beach), Kiki (parrot, jungle),
   Momo (snow bunny, mountain), Fizz (blue dragon, meadow) and Steve (the family's cat: gray
-  with tiger stripes, ears that always stand up, never folded). Pip's SVG is identical in every DOM game;
+  tabby with a white blaze, chest and socks, one tabby front leg, a pale ringed tail, yellow-green eyes, a pout,
+  and ears that always stand up). Pip's SVG is identical in every DOM game;
   the platformer draws the same shapes on canvas in `drawPip`.
 
 ## Kid kit
