@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<title>Steve's Kitchen</title>
+<style>
+/* ---- kid kit (shared look, same in every game) ---- */
+:root{--ink:#1d2b36;--orange:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:linear-gradient(#18214a,#3f4b8c);color:#fff}
+#gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.35);z-index:5;display:grid;place-items:center}
+#gear svg{position:absolute;inset:0;width:100%;height:100%}
+.spark{position:fixed;pointer-events:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid rgba(255,255,255,.9);animation:spark .55s ease-out forwards;z-index:9}
+.spark.palm{border-color:rgba(150,150,170,.45)}
+@keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+.burst{position:fixed;pointer-events:none;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:9;animation:burst .8s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+.pip{width:100%;height:100%;overflow:visible}
+.hop{animation:hop .55s ease-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-35%) scale(1.05,.95)}}
+#panel{position:fixed;inset:0;background:rgba(20,40,60,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto;touch-action:pan-y;color:var(--ink)}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{margin:0 0 4px;font-size:26px}
+.card p{margin:0 0 12px;color:#4a5b68;font-size:15px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opts button{text-align:left;border:2px solid #d6e4ee;background:#f6fafd;border-radius:16px;padding:10px 14px;font:inherit;color:inherit;min-height:44px}
+.opts button b{display:block;font-size:16px}.opts button span{font-size:13px;color:#4a5b68}
+.opts button.on{border-color:var(--orange);background:#fff3ea}
+.card label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.card input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange);flex:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;background:#e7eef4;color:var(--ink)}
+.row button.main{background:var(--orange);color:#fff}
+#backBtn{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.45);z-index:5;border:0;padding:0}
+#backBtn svg{position:absolute;inset:0;width:100%;height:100%}
+#friends{display:flex;gap:1.2vmin;align-items:flex-end;pointer-events:none}
+.fr{width:11vmin;height:11vmin}
+.fr svg{width:100%;height:100%;overflow:visible}
+.fr.hop{animation:hop .55s ease-out 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Steve's kitchen ---- */
+#jar{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);color:#2b4a5e;border-radius:30px;padding:8px 22px 8px 14px;font-size:30px;font-weight:800;height:64px}
+#jar svg{width:36px;height:36px;color:#ffd23f}
+html,body{background:#ffe9cf}
+body{background:linear-gradient(#ffe3c2 0 58%,#d9a066 58% 59.2%,#c98d54 59.2%)}
+body.night{background:linear-gradient(#5b5f97 0 58%,#6b5a63 58% 59.2%,#5d4c55 59.2%)}
+#win{position:fixed;left:6%;top:16%;width:20vmin;height:24vmin;border-radius:3vmin;border:1.4vmin solid #fff;background:linear-gradient(#8fd3ff,#d6f0ff);box-shadow:0 .8vmin 0 rgba(120,70,20,.2)}
+#win::before,#win::after{content:"";position:absolute;background:#fff}
+#win::before{left:50%;top:0;bottom:0;width:1vmin;margin-left:-.5vmin}#win::after{top:50%;left:0;right:0;height:1vmin;margin-top:-.5vmin}
+.night #win{background:linear-gradient(#141a45,#39437f)}
+@media (orientation:portrait) and (max-width:620px),(max-height:500px){#win{display:none}}
+#friends{position:fixed;left:max(92px,calc(env(safe-area-inset-left) + 80px));top:max(14px,env(safe-area-inset-top));height:9vmin}
+#friends .fr{width:8vmin;height:8vmin}
+#friends .fr[data-f="steve"]{display:none}
+#cat{position:fixed;left:50%;transform:translateX(-50%);overflow:visible}
+#shelf{position:fixed;left:0;right:0;bottom:max(34px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2vmin;pointer-events:none}
+.food{width:min(16.5vmin,124px);height:min(16.5vmin,124px);background:#fff8ee;border-radius:3.4vmin;box-shadow:0 .9vmin 0 rgba(90,50,10,.28);display:grid;place-items:center;pointer-events:auto}
+.food svg,.fly svg{width:84%;height:84%;pointer-events:none;overflow:visible}
+.food.wig{animation:wig .5s 2}
+.food.held svg{opacity:.25}
+@keyframes wig{25%{transform:rotate(-9deg) scale(1.08)}75%{transform:rotate(9deg) scale(1.08)}}
+.fly{position:fixed;width:min(17vmin,130px);height:min(17vmin,130px);transform:translate(-50%,-50%);pointer-events:none;z-index:4;display:grid;place-items:center}
+.fly.go{transition:left .38s ease-in,top .38s cubic-bezier(.4,-.5,.8,1),opacity .3s}
+.fly.tip{transform:translate(-50%,-50%) rotate(-115deg);transition:transform .25s}
+.heart{position:fixed;pointer-events:none;width:5.4vmin;height:5.4vmin;margin:-2.7vmin;z-index:6;animation:rise 1.2s ease-out forwards}
+@keyframes rise{to{transform:translate(var(--dx),-17vmin) scale(1.25);opacity:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="currentColor" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+<div id="win"></div>
+<svg id="cat" viewBox="-330 -345 660 445" aria-label="Steve the cat"></svg>
+<div id="shelf"></div>
+<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="score">0</span></div>
+<div id="friends"></div>
+<div id="gear" aria-label="Parent settings (hold)">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#2b4a5e"/>
+    <g fill="#2b4a5e"><rect x="28" y="12" width="8" height="9" rx="2"/><rect x="28" y="43" width="8" height="9" rx="2"/><rect x="12" y="28" width="9" height="8" rx="2"/><rect x="43" y="28" width="9" height="8" rx="2"/>
+    <rect x="28" y="12" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="43" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="12" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="43" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/></g>
+    <circle cx="32" cy="32" r="5" fill="#fff"/>
+    <circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>
+</div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <h2>Parent settings</h2>
+    <p>Steve thinks of something to eat. Drag it to his bowl, or just tap it. Hold the kibble bag or the water jug to pour, and let go at the line. Then stroke Steve with as many fingers as you like. He never gets sick or sad, and a wrong food only makes him turn his head.</p>
+    <div class="opts" id="levels"></div>
+    <label><input type="checkbox" id="cats"> Cat sounds (meow, crunch, purr)</label>
+    <label><input type="checkbox" id="voice"> Read out loud</label>
+    <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ================= kid kit (same in every game) =================
+const panel=document.getElementById('panel');
+const STORE='tellie-steve';
+const S={level:'auto',autoIdx:0,cats:true,voice:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
+// Friends Pip meets on the island. Once met, they cheer in every game (hop() makes them jump).
+const FRIENDS={
+  tula:{name:'Tula',vb:'-70 -96 156 106',svg:'<ellipse cx="-34" cy="-6" rx="14" ry="9" fill="#7bc96f"/><ellipse cx="28" cy="-6" rx="14" ry="9" fill="#7bc96f"/><circle cx="56" cy="-44" r="24" fill="#9be08a"/><ellipse cx="62" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="64" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="46" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="48" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="70" cy="-38" rx="5" ry="3" fill="#ff8fa0"/><path d="M50 -36 Q58 -30 66 -36" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-62 -14 Q-60 -82 0 -84 Q60 -82 62 -14Z" fill="#2fb48f"/><path d="M-62 -14 H62" stroke="#1f8a6c" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#7fe0c0" stroke-width="4"><path d="M-14 -66 L0 -74 L14 -66 L14 -50 L0 -42 L-14 -50Z"/><path d="M-14 -50 L-30 -42 L-30 -24 M14 -50 L30 -42 L30 -24 M-14 -66 L-32 -64 M14 -66 L32 -64"/></g><g transform="translate(54 -68)"><circle cx="-7" r="5" fill="#ff8fb1"/><circle cx="7" r="5" fill="#ff8fb1"/><circle cy="-7" r="5" fill="#ff8fb1"/><circle cy="7" r="5" fill="#ff8fb1"/><circle r="4" fill="#ffd43b"/></g>'},
+  kiki:{name:'Kiki',vb:'-58 -130 116 140',svg:'<path d="M-6 -4 V6 M10 -4 V6" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/><path d="M-26 -40 Q-40 0 -10 8 Q-30 -10 -26 -40Z" fill="#4dabf7"/><ellipse cx="2" cy="-48" rx="34" ry="44" fill="#ff5c8a"/><ellipse cx="8" cy="-36" rx="20" ry="26" fill="#ffd43b"/><path d="M-28 -60 Q-52 -30 -30 -6 Q-18 -30 -28 -60Z" fill="#4dabf7"/><path d="M-6 -88 Q-16 -116 -2 -122 Q0 -104 4 -92Z" fill="#ffd43b"/><path d="M4 -90 Q6 -122 20 -124 Q14 -104 12 -90Z" fill="#51cf66"/><path d="M-12 -84 Q-32 -104 -22 -114 Q-14 -96 -6 -88Z" fill="#4dabf7"/><ellipse cx="-4" cy="-66" rx="10" ry="11" fill="#fff"/><ellipse cx="18" cy="-68" rx="10" ry="11" fill="#fff"/><ellipse cx="-2" cy="-65" rx="5" ry="6" fill="#22313c"/><ellipse cx="20" cy="-67" rx="5" ry="6" fill="#22313c"/><path d="M30 -60 Q50 -58 44 -40 Q38 -50 28 -50Z" fill="#ff922b"/><ellipse cx="-12" cy="-52" rx="6" ry="4" fill="#ffd1dc"/>'},
+  momo:{name:'Momo',vb:'-56 -136 112 146',svg:'<ellipse cx="-14" cy="-96" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(-12 -14 -96)"/><ellipse cx="-14" cy="-96" rx="5" ry="24" fill="#ffc9d6" transform="rotate(-12 -14 -96)"/><ellipse cx="16" cy="-98" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(10 16 -98)"/><ellipse cx="16" cy="-98" rx="5" ry="24" fill="#ffc9d6" transform="rotate(10 16 -98)"/><ellipse cx="-18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><path d="M-40 -44 Q-44 -76 -20 -78 Q0 -90 20 -78 Q44 -76 40 -44 Q46 -14 22 -8 Q0 -2 -22 -8 Q-46 -14 -40 -44Z" fill="#f8f9fa" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="-10" cy="-56" rx="7" ry="8" fill="#22313c"/><ellipse cx="12" cy="-56" rx="7" ry="8" fill="#22313c"/><circle cx="-8" cy="-59" r="2.5" fill="#fff"/><circle cx="14" cy="-59" r="2.5" fill="#fff"/><ellipse cx="1" cy="-46" rx="5" ry="3.5" fill="#ff8fa0"/><path d="M-6 -40 Q1 -34 8 -40" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-24" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><ellipse cx="26" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><circle cx="-38" cy="-26" r="11" fill="#74c0fc"/><circle cx="38" cy="-26" r="11" fill="#74c0fc"/><polygon points="38,-58 42,-48 52,-47 44,-41 47,-31 38,-36 29,-31 32,-41 24,-47 34,-48" fill="#ffd43b"/>'},
+  fizz:{name:'Fizz',vb:'-74 -132 170 140',svg:'<g transform="scale(-1 1)"><g transform="translate(-14 -86) rotate(-28)"><path d="M0 0 Q-10 -34 -34 -30 Q-26 -18 -30 -6 Q-16 -8 0 6Z" fill="#d0bfff" stroke="#f06595" stroke-width="3" stroke-linejoin="round"/></g> <path d="M-26 -46 Q-66 -34 -84 -60 Q-70 -14 -20 -16Z" fill="#5c9dff"/> <g fill="#f06595"><path d="M-84 -60 L-92 -76 L-74 -66Z"/><path d="M-44 -60 L-52 -76 L-34 -72Z"/><path d="M-34 -80 L-32 -98 L-20 -86Z"/><path d="M-44 -38 L-58 -48 L-42 -52Z"/></g> <ellipse cx="-16" cy="-7" rx="17" ry="10" fill="#3b6fd1"/><ellipse cx="18" cy="-7" rx="17" ry="10" fill="#3b6fd1"/> <ellipse cy="-48" rx="42" ry="42" fill="#5c9dff"/><ellipse cx="10" cy="-38" rx="24" ry="26" fill="#dbeaff"/> <path d="M-6 -50 Q10 -45 26 -50 M-6 -38 Q10 -33 26 -38 M-6 -26 Q10 -21 26 -26" stroke="#3b6fd1" stroke-opacity=".35" stroke-width="2.5" fill="none"/> <ellipse cx="28" cy="-50" rx="9" ry="6" fill="#4a86e8"/> <ellipse cx="14" cy="-86" rx="32" ry="28" fill="#5c9dff"/><ellipse cx="38" cy="-80" rx="20" ry="15" fill="#5c9dff"/> <g fill="#f06595"><path d="M-2 -108 L2 -126 L10 -110Z"/><path d="M16 -112 L24 -128 L28 -110Z"/></g> <ellipse cx="6" cy="-90" rx="9" ry="10" fill="#fff"/><ellipse cx="26" cy="-92" rx="9" ry="10" fill="#fff"/> <ellipse cx="8.5" cy="-89" rx="4.5" ry="5.5" fill="#22313c"/><ellipse cx="28.5" cy="-91" rx="4.5" ry="5.5" fill="#22313c"/> <circle cx="50" cy="-85" r="2.4" fill="#2f5bb0"/><ellipse cx="14" cy="-75" rx="6" ry="4" fill="#ff8fa0" opacity=".7"/> <path d="M33 -74 Q40 -66 47 -74" stroke="#22313c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'},
+  steve:{name:'Steve',vb:'-52 -116 116 126',svg:'<path d="M22 -4 Q62 4 58 -36 Q55 -49 44 -43 Q48 -16 20 -20Z" fill="#7d8996"/><ellipse cx="0" cy="-30" rx="33" ry="34" fill="#8f9ba8"/><path d="M-31 -42 L-19 -37 M-33 -29 L-20 -27 M-30 -16 L-19 -17 M31 -42 L19 -37 M33 -29 L20 -27 M30 -16 L19 -17 M47 -23 L55 -24 M38 -12 L42 -6" stroke="#59646f" stroke-width="4.5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-23" rx="18" ry="23" fill="#b4bec8"/><ellipse cx="-14" cy="0" rx="13" ry="8" fill="#a3aeb9"/><ellipse cx="14" cy="0" rx="13" ry="8" fill="#a3aeb9"/><path d="M-36 -80 L-34 -111 L-8 -99Z" fill="#8f9ba8" stroke="#8f9ba8" stroke-width="4" stroke-linejoin="round"/><path d="M36 -80 L34 -111 L8 -99Z" fill="#8f9ba8" stroke="#8f9ba8" stroke-width="4" stroke-linejoin="round"/><path d="M-31 -88 L-30 -103 L-16 -97Z" fill="#f4b6c2"/><path d="M31 -88 L30 -103 L16 -97Z" fill="#f4b6c2"/><ellipse cx="0" cy="-76" rx="39" ry="31" fill="#8f9ba8"/><path d="M0 -104 V-93 M-9 -103 L-7 -93 M9 -103 L7 -93 M-37 -73 L-29 -73 M-34 -65 L-27 -67 M37 -73 L29 -73 M34 -65 L27 -67" stroke="#59646f" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-63" rx="17" ry="11" fill="#b4bec8"/><circle cx="-16" cy="-79" r="10" fill="#ffc145"/><circle cx="16" cy="-79" r="10" fill="#ffc145"/><ellipse cx="-15" cy="-79" rx="5.5" ry="7.5" fill="#22313c"/><ellipse cx="15" cy="-79" rx="5.5" ry="7.5" fill="#22313c"/><circle cx="-13" cy="-82" r="2" fill="#fff"/><circle cx="17" cy="-82" r="2" fill="#fff"/><path d="M-5 -69 H5 L0 -64Z" fill="#ff8fa0"/><path d="M-8 -60 Q-3 -56 0 -61 Q3 -56 8 -60" stroke="#22313c" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-24 -65 L-46 -69 M-24 -61 L-45 -58 M24 -65 L46 -69 M24 -61 L45 -58" stroke="#e9eef2" stroke-width="2" fill="none" stroke-linecap="round"/>'}
+};
+function friendsMet(){const f=((loadProg().island||{}).friends)||{};return Object.keys(FRIENDS).filter(k=>f[k]).sort((a,b)=>f[a]-f[b])}
+const friendSVG=k=>`<svg viewBox="${FRIENDS[k].vb}" aria-hidden="true">${FRIENDS[k].svg}</svg>`;
+function renderFriends(){const el=document.getElementById('friends');if(el)el.innerHTML=friendsMet().map(k=>`<div class="fr" data-f="${k}">${friendSVG(k)}</div>`).join('')}
+function cheer(){document.querySelectorAll('#friends .fr').forEach((f,i)=>{f.classList.remove('hop');void f.offsetWidth;setTimeout(()=>f.classList.add('hop'),i*90)})}
+
+let ac=null;
+function audio(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+}
+function tone(f,dur,type,vol,to,delay){
+  if(!ac)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+}
+const sfx={
+  pop(){tone(700+Math.random()*400,.06,'sine',.04)},
+  good(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.13,null,i*.08))},
+  soft(){tone(330,.25,'sine',.1,260)},
+  whoosh(){tone(600,.4,'sine',.07,1400)}
+};
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&/samantha|ava|allison|nicky/i.test(v.name))||vs.find(v=>/^en[-_]/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function say(text,queue){
+  if(!S.voice)return;
+  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-US';u.rate=.9;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+function sparkle(x,y,palm){const d=document.createElement('div');d.className='spark'+(palm?' palm':'');d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),600)}
+function burst(x,y,n){
+  for(let i=0;i<(n||12);i++){const a=i/(n||12)*Math.PI*2,r=90+Math.random()*80,d=document.createElement('div');d.className='burst';
+    d.innerHTML='<svg viewBox="0 0 100 100" style="width:100%;height:100%;color:'+(i%2?'#ffd23f':'#ff8fb1')+'"><use href="#star"/></svg>';
+    d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');
+    document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
+}
+// One action per burst of fingers; palms and edge-resting thumbs ignored.
+let lastAct=0;
+// opts.chords: every finger counts (music); opts.quiet: no pop sound.
+function onKidPress(handler,opts){
+  opts=opts||{};
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden||e.target.closest('#gear,#backBtn'))return;
+    e.preventDefault();audio();
+    const size=Math.max(e.width||0,e.height||0);
+    const edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
+    const palm=size>110||edge;
+    sparkle(e.clientX,e.clientY,palm);
+    if(palm)return;
+    if(!opts.quiet)sfx.pop();
+    const now=performance.now();if(!opts.chords){if(now-lastAct<180)return;lastAct=now}
+    handler(e);
+  },{passive:false});
+}
+for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
+// Parent gate: hold the gear 1.5 s.
+const gear=document.getElementById('gear'),ring=gear.querySelector('.ring');let gateRaf=null;
+gear.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+  const tick=()=>{const k=(performance.now()-t0)/1500;ring.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+    if(k>=1){stopGate();openPanel()}else gateRaf=requestAnimationFrame(tick)};gateRaf=requestAnimationFrame(tick)});
+function stopGate(){if(gateRaf)cancelAnimationFrame(gateRaf);gateRaf=null;ring.style.strokeDashoffset=188.5}
+for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListener(ev,stopGate);
+function openPanel(){try{speechSynthesis.cancel()}catch(e){}syncPanel();panel.hidden=false}
+document.getElementById('home').addEventListener('pointerup',()=>{try{speechSynthesis.cancel()}catch(e){}location.href='../../'});
+const pip=document.getElementById('pip');
+function hop(){if(pip){pip.classList.remove('hop');void pip.getBoundingClientRect();pip.classList.add('hop')}cheer()}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+renderFriends();
+// Back to the island (or home): hold 0.8 s so a stray palm doesn't leave the game.
+const FROM=(()=>{try{return sessionStorage.getItem('tellie-from')}catch(e){return null}})();
+if(typeof NO_BACK==='undefined'){
+  const toIsland=FROM==='island',b=document.createElement('button');b.id='backBtn';b.setAttribute('aria-label',toIsland?'back to the island':'home');
+  b.innerHTML=`<svg viewBox="0 0 64 64">${toIsland
+    ?'<ellipse cx="32" cy="46" rx="20" ry="6" fill="#f2d49b"/><path d="M30 46 Q30 32 35 22" stroke="#a0703d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M35 22 Q24 16 18 24 Q26 21 35 24Z M35 22 Q46 14 50 22 Q42 20 35 24Z M35 22 Q33 12 26 12 Q32 16 34 23Z" fill="#3fb34f"/>'
+    :'<path d="M18 32 L32 19 L46 32 V46 H18Z" fill="#2b4a5e"/><rect x="28" y="36" width="8" height="10" fill="#fff"/>'}<circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>`;
+  document.body.appendChild(b);
+  const r=b.querySelector('.ring');let raf=null;
+  const stopB=()=>{if(raf)cancelAnimationFrame(raf);raf=null;r.style.strokeDashoffset=188.5};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+    const tick=()=>{const k=(performance.now()-t0)/800;r.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+      if(k>=1){stopB();try{speechSynthesis.cancel()}catch(e){}location.href=toIsland?'../island/':'../../'}else raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stopB);
+}
+// ================= Steve's kitchen =================
+const $=id=>document.getElementById(id);
+const LEVELS=[{id:'auto',name:'Grow with me',desc:'Starts with one thing at a time. After every nap Steve asks for a little more.'},
+  {id:'0',name:'One thing',desc:'One fish, one shrimp, or something to pour'},{id:'1',name:'Up to three',desc:'"Three fish, please!"'},
+  {id:'2',name:'Up to five, two kinds',desc:'"Two fish and one shrimp"'},{id:'3',name:'Remember it',desc:'The thought bubble closes after a moment. Tap it to look again.'}];
+const level=()=>S.level==='auto'?Math.min(S.autoIdx||0,3):+S.level;
+const NUM=['no','one','two','three','four','five'];
+const MEALS=3;   // meals before a nap
+
+// ---------- food ----------
+const FOOD={
+  fish:{one:'fish',many:'fish',svg:'<path d="M6 30 Q22 8 42 24 L55 13 V47 L42 36 Q22 52 6 30Z" fill="#5fa8e8" stroke="#3b7fbd" stroke-width="2" stroke-linejoin="round"/><path d="M24 19 Q30 30 24 41" fill="none" stroke="#3b7fbd" stroke-width="2"/><circle cx="16" cy="27" r="3.4" fill="#fff"/><circle cx="15.5" cy="27" r="1.7" fill="#22313c"/>'},
+  chicken:{one:'chicken leg',many:'chicken legs',svg:'<g stroke="#b98d5a" stroke-width="2" fill="#fff"><circle cx="53" cy="46" r="5"/><circle cx="46" cy="53" r="5"/></g><path d="M34 37 L49 50" stroke="#b98d5a" stroke-width="10" stroke-linecap="round"/><path d="M34 37 L49 50" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M7 20 Q8 5 25 7 Q43 11 42 30 Q41 42 30 41 Q9 40 7 20Z" fill="#d98841" stroke="#a9632a" stroke-width="2"/><path d="M14 18 Q17 12 25 13" fill="none" stroke="#f3b57a" stroke-width="4" stroke-linecap="round"/>'},
+  shrimp:{one:'shrimp',many:'shrimps',svg:'<path d="M47 16 Q22 4 11 23 Q3 42 22 51 L29 46 Q17 37 24 28 Q31 20 45 27 Q55 25 47 16Z" fill="#ff9a86" stroke="#dd6b56" stroke-width="2" stroke-linejoin="round"/><path d="M22 51 L16 58 L32 54 L29 46Z" fill="#ff7a63"/><path d="M31 11 L28 25 M18 16 L25 27 M10 28 L22 32 M12 42 L22 38" stroke="#dd6b56" stroke-width="2"/><circle cx="43" cy="19" r="2.3" fill="#22313c"/><path d="M48 17 Q58 12 57 4 M49 20 Q59 20 60 13" fill="none" stroke="#dd6b56" stroke-width="1.8" stroke-linecap="round"/>'},
+  kibble:{pour:true,one:'crunchy kibble',svg:'<path d="M13 12 H47 L51 55 H9Z" fill="#9775fa" stroke="#6f4fd0" stroke-width="2" stroke-linejoin="round"/><path d="M13 12 L17 5 H43 L47 12Z" fill="#b197fc" stroke="#6f4fd0" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="34" r="12" fill="#fff"/><path d="M22 30 L22 24 L27 27 H33 L38 24 V34 Q37 41 30 41 Q23 41 22 34Z" fill="#8f9ba8"/><path d="M30 26v4M27 26.6l.6 3M33 26.6l-.6 3" stroke="#59646f" stroke-width="1.4"/><circle cx="27" cy="33" r="1.7" fill="#22313c"/><circle cx="33" cy="33" r="1.7" fill="#22313c"/>'},
+  water:{pour:true,one:'fresh water',svg:'<path d="M12 10 H44 L41 54 H16Z" fill="#e3f6ff" stroke="#7db9d8" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 25 H42.6 L41 53 H17Z" fill="#5bc0f5"/><path d="M44 17 Q58 17 55 32 Q52 41 42.5 40" fill="none" stroke="#7db9d8" stroke-width="4"/><path d="M12 10 L6 7" stroke="#7db9d8" stroke-width="4" stroke-linecap="round"/><path d="M20 31 V45" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>'}};
+const foodSVG=k=>`<svg viewBox="0 0 60 60">${FOOD[k].svg}</svg>`;
+$('shelf').innerHTML=Object.keys(FOOD).map(k=>`<div class="food" data-k="${k}">${foodSVG(k)}</div>`).join('');
+
+// ---------- Steve: gray, round face, ears that stand up ----------
+const cat=$('cat'),G='#8f9ba8',D='#7d8996',L='#b4bec8',PAW='#a3aeb9',K='#59646f';   // K: tiger stripes
+cat.innerHTML=`<ellipse cx="0" cy="22" rx="150" ry="20" fill="rgba(80,45,10,.18)"/>
+ <path id="tail" fill="none" stroke="${D}" stroke-width="30" stroke-linecap="round"/><path id="tail2" fill="none" stroke="${K}" stroke-width="30" stroke-dasharray="11 21" stroke-dashoffset="-38"/>
+ <g id="body"><ellipse cx="0" cy="-70" rx="88" ry="92" fill="${G}"/><path d="M-74 -116 Q-56 -112 -45 -99 M-85 -88 Q-68 -86 -55 -75 M-86 -58 Q-70 -58 -58 -50 M-78 -30 Q-66 -31 -54 -27 M74 -116 Q56 -112 45 -99 M85 -88 Q68 -86 55 -75 M86 -58 Q70 -58 58 -50 M78 -30 Q66 -31 54 -27" fill="none" stroke="${K}" stroke-width="11" stroke-linecap="round"/><g id="belly"><ellipse cx="0" cy="-54" rx="55" ry="64" fill="${L}"/></g></g>
+ <g id="legs"><ellipse cx="-68" cy="8" rx="32" ry="17" fill="${D}"/><ellipse cx="68" cy="8" rx="32" ry="17" fill="${D}"/>
+  <rect x="-47" y="-68" width="38" height="82" rx="19" fill="${PAW}"/><g id="stand"><rect x="9" y="-68" width="38" height="82" rx="19" fill="${PAW}"/><path d="M41 -46h-20M41 -28h-16" stroke="${K}" stroke-width="7" stroke-linecap="round"/></g>
+  <path d="M-41 -46h20M-41 -28h16M-85 0l14 -3M85 0l-14 -3" stroke="${K}" stroke-width="7" stroke-linecap="round"/>
+  <path d="M-35 6v7M-24 6v7M24 6v7M35 6v7" stroke="${D}" stroke-width="3" stroke-linecap="round"/></g>
+ <g id="head"><g id="earL"><path d="M-84 -14 L-76 -86 L-20 -58Z" fill="${G}" stroke="${G}" stroke-width="12" stroke-linejoin="round"/><path d="M-73 -34 L-69 -72 L-37 -54Z" fill="#f4b6c2"/></g>
+  <g id="earR"><path d="M84 -14 L76 -86 L20 -58Z" fill="${G}" stroke="${G}" stroke-width="12" stroke-linejoin="round"/><path d="M73 -34 L69 -72 L37 -54Z" fill="#f4b6c2"/></g>
+  <ellipse cx="0" cy="0" rx="97" ry="77" fill="${G}"/><path d="M0 -70 V-40 M-22 -67 L-17 -43 M22 -67 L17 -43 M-90 4 L-73 5 M-86 21 L-68 18 M-75 39 L-60 32 M90 4 L73 5 M86 21 L68 18 M75 39 L60 32" stroke="${K}" stroke-width="9" stroke-linecap="round"/>
+  <g id="eyes"><g id="eyeL"><circle cx="-41" cy="-6" r="25" fill="#ffc145"/><ellipse class="pu" cx="-39" cy="-6" rx="13" ry="18" fill="#22313c"/><circle cx="-34" cy="-14" r="5" fill="#fff"/></g>
+   <g id="eyeR"><circle cx="41" cy="-6" r="25" fill="#ffc145"/><ellipse class="pu" cx="39" cy="-6" rx="13" ry="18" fill="#22313c"/><circle cx="44" cy="-14" r="5" fill="#fff"/></g></g>
+  <g id="shut" fill="none" stroke="#22313c" stroke-width="7" stroke-linecap="round"><path d="M-62 -4 Q-41 -24 -20 -4"/><path d="M20 -4 Q41 -24 62 -4"/></g>
+  <ellipse cx="0" cy="33" rx="43" ry="28" fill="${L}"/><path d="M-12 17 H12 L0 30Z" fill="#ff8fa0" stroke="#ff8fa0" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse id="mouth" cx="0" cy="43" rx="11" ry="0" fill="#a83a50"/>
+  <path id="smile" d="M-20 38 Q-9 48 0 35 Q9 48 20 38" fill="none" stroke="#22313c" stroke-width="5" stroke-linecap="round"/>
+  <path d="M-55 27 L-112 17 M-55 36 L-112 42 M55 27 L112 17 M55 36 L112 42" stroke="#eef2f5" stroke-width="4" stroke-linecap="round"/></g>
+ <g id="wash" opacity="0"><path id="arm" fill="none" stroke="${PAW}" stroke-width="37" stroke-linecap="round"/><path id="arm2" fill="none" stroke="${K}" stroke-width="34" stroke-dasharray="7 13 7 200" stroke-dashoffset="-22"/></g>
+ <g id="bowl"><g id="pile"></g><path id="lineMark" d="M-66 27 H66" stroke="#fff" stroke-width="5" stroke-dasharray="11 9" stroke-linecap="round" opacity="0"/>
+  <path d="M-92 26 H92 L74 78 Q72 84 64 84 H-64 Q-72 84 -74 78Z" fill="#f06595"/><path d="M-96 26 H96" stroke="#ff8fb8" stroke-width="13" stroke-linecap="round"/>
+  <path d="M-22 52 Q0 38 22 52 Q0 66 -22 52Z M20 52 L34 43 V61Z" fill="#fff" opacity=".9"/></g>
+ <g id="bubble" opacity="0"><circle cx="112" cy="-196" r="8" fill="#fff"/><circle cx="131" cy="-216" r="13" fill="#fff"/><rect x="136" y="-338" width="188" height="140" rx="46" fill="#fff"/><g id="want"></g></g>
+ <g id="zzz" opacity="0" font-family="ui-rounded,system-ui,sans-serif" font-weight="800" fill="#fff"><text x="92" y="-150" font-size="38">z</text><text x="124" y="-190" font-size="52">z</text><text x="166" y="-240" font-size="68">z</text></g>`;
+const E={};for(const id of['tail','tail2','arm2','body','belly','legs','stand','head','earL','earR','eyes','shut','mouth','smile','wash','arm','pile','lineMark','bubble','want','zzz','bowl'])E[id]=$(id);
+const pupils=[...cat.querySelectorAll('.pu')];
+
+// The pose Steve is in (cur) eases toward the pose he should be in (to).
+const cur={ear:0,hx:0,hy:0,tilt:0,sy:1,fat:0,shut:0,mouth:0,wash:0,loaf:0,look:0,hop:0},to={...cur};
+let T=0,blink=3,tailV=1,catRaf=0,last=0;
+function pose(dt){
+  for(const k in cur)cur[k]+=(to[k]-cur[k])*Math.min(1,dt*(k==='mouth'?18:k==='fat'?2:8));
+  T+=dt;blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;
+  const c=cur,br=1+Math.sin(T*2)*.008,up=-c.hop*60;
+  E.body.setAttribute('transform',`translate(0 ${up}) scale(${(1+c.fat*.17+c.loaf*.22).toFixed(3)} ${(c.sy*br).toFixed(3)})`);
+  E.belly.setAttribute('transform',`translate(0 -54) scale(${1+c.fat*.2} ${1+c.fat*.08}) translate(0 54)`);
+  E.legs.setAttribute('opacity',Math.max(0,1-c.loaf*1.5));E.legs.setAttribute('transform',`translate(0 ${up})`);
+  const nod=Math.sin(T*1.3)*2;
+  E.head.setAttribute('transform',`translate(${c.hx} ${-192+(1-c.sy)*165+c.hy+nod+up}) rotate(${c.tilt+c.wash*Math.sin(T*9)*4})`);
+  // Steve's ears always stand up (he is not a folded one); they only lean out a little when he is hungry
+  const tw=Math.max(0,Math.sin(T*.9)-.97)*250;
+  E.earL.setAttribute('transform',`rotate(${-c.ear*7-tw} -50 -34)`);E.earR.setAttribute('transform',`rotate(${c.ear*7} 50 -34)`);
+  const sh=c.shut>.5;E.eyes.setAttribute('opacity',sh?0:1);E.shut.setAttribute('opacity',sh?1:0);
+  E.eyes.setAttribute('transform',blink<0&&!sh?'translate(0 -5.4) scale(1 .1)':'');
+  pupils.forEach(p=>p.setAttribute('transform',`translate(${c.look*8} ${c.hy>40?7:0})`));
+  E.mouth.setAttribute('ry',(c.mouth*13).toFixed(1));E.smile.setAttribute('opacity',c.mouth>.25?0:1);
+  const w=Math.sin(T*2.2*tailV)*22*tailV;const td=`M66 -8 C140 6 ${168+w} -52 ${138+w} ${-96-Math.abs(w)*.3}`;E.tail.setAttribute('d',td);E.tail2.setAttribute('d',td);
+  E.wash.setAttribute('opacity',c.wash>.1?1:0);E.stand.setAttribute('opacity',c.wash>.1?0:1);
+  const ay=-150+Math.sin(T*9)*24;const ad=`M34 -52 Q86 -84 ${62+Math.cos(T*9)*6} ${ay}`;E.arm.setAttribute('d',ad);E.arm2.setAttribute('d',ad);
+  E.zzz.setAttribute('transform',`translate(${Math.sin(T*1.4)*9} ${-((T*14)%22)})`);
+}
+function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;pose(dt);tick(dt);catRaf=requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(catRaf);if(document.hidden)purr(0);else{last=performance.now();catRaf=requestAnimationFrame(frame)}});
+
+// ---------- cat sounds, made in code ----------
+let pur=null;
+function meow(kind){if(!ac||S.cats===false)return;const t=ac.currentTime,d=kind==='short'?.34:.75,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(430,t);o.frequency.linearRampToValueAtTime(690,t+d*.3);o.frequency.linearRampToValueAtTime(410,t+d);
+  f.type='bandpass';f.Q.value=2.2;f.frequency.setValueAtTime(700,t);f.frequency.linearRampToValueAtTime(1900,t+d*.35);f.frequency.linearRampToValueAtTime(750,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.2,t+.07);g.gain.setValueAtTime(.2,t+d*.55);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(f).connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);to.mouth=1;setTimeout(()=>to.mouth=0,d*750)}
+function noise(sec){const b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function crunch(){if(!ac||S.cats===false)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise(.1);f.type='bandpass';f.frequency.value=1500+Math.random()*900;f.Q.value=1;
+  g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);s.connect(f).connect(g).connect(ac.destination);s.start()}
+function purr(v){if(!ac||S.cats===false)v=0;if(!pur){if(!v||!ac)return;
+    // low noise beating about 24 times a second, loud enough for a small speaker
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),am=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain(),out=ac.createGain();
+    s.buffer=noise(2);s.loop=true;f.type='bandpass';f.frequency.value=230;f.Q.value=.8;am.gain.value=.5;lfo.type='triangle';lfo.frequency.value=24;lg.gain.value=.5;lfo.connect(lg).connect(am.gain);
+    out.gain.value=0;s.connect(f).connect(am).connect(out).connect(ac.destination);s.start();lfo.start();pur=out}
+  pur.gain.setTargetAtTime(v*.55,ac.currentTime,.15)}
+
+// ---------- the bubble and the bowl ----------
+let state='idle',need={},got={},fill=0,meals=0,love=0,idle=0,primed=false,lastWant='',hideT=0,run=0;
+const isPour=()=>Object.keys(need).find(k=>FOOD[k].pour);
+function drawWant(){
+  const cx=230,cy=-268;let h='';
+  if(state==='pet'){const y=(1-love)*78;h=`<clipPath id="lv"><rect x="180" y="${-310+y}" width="100" height="90"/></clipPath><g transform="translate(${cx} ${cy})"><path id="hp" d="M0 40 C-62 -4 -42 -46 -17 -40 Q-4 -37 0 -23 Q4 -37 17 -40 C42 -46 62 -4 0 40Z" fill="#ffe0ea"/></g><g clip-path="url(#lv)"><g transform="translate(${cx} ${cy})"><path d="M0 40 C-62 -4 -42 -46 -17 -40 Q-4 -37 0 -23 Q4 -37 17 -40 C42 -46 62 -4 0 40Z" fill="#ff5c8a"/></g></g>`}
+  else if(hideT<0)h=`<g fill="#c3cdd6"><circle cx="${cx-34}" cy="${cy}" r="11"/><circle cx="${cx}" cy="${cy}" r="11"/><circle cx="${cx+34}" cy="${cy}" r="11"/></g>`;
+  else{const list=[];for(const k in need)for(let i=0;i<need[k];i++)list.push([k,i<(got[k]||0)]);
+    const n=list.length,cols=n<=3?n:3,rows=Math.ceil(n/cols),s=n===1?100:rows===1?(n===2?74:56):56;
+    list.forEach(([k,ok],i)=>{const r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),x=cx+((i%cols)-(inRow-1)/2)*(s+2)-s/2,y=cy+(r-(rows-1)/2)*(s+4)-s/2;
+      h+=`<g opacity="${ok?.28:1}"><svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 60 60" overflow="visible">${FOOD[k].svg}</svg></g>${ok?`<path d="M${x+s*.22} ${y+s*.52} l${s*.2} ${s*.2} l${s*.38} ${-s*.42}" fill="none" stroke="#3bb273" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`:''}`})}
+  E.want.innerHTML=h}
+const pieces=[];   // what lies in the bowl, in the order it went in
+function drawBowl(){
+  const p=isPour();let h='';
+  if(p&&fill>0){const y=26-Math.min(fill,1.12)*40;
+    if(p==='water')h=`<path d="M-84 28 Q-80 ${y} 0 ${y} Q80 ${y} 84 28Z" fill="#5bc0f5"/><path d="M-40 ${y+11} Q-20 ${y+5} 4 ${y+7}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    else{const n=Math.round(fill*46);for(let i=0;i<n;i++){const a=(i*137.5)%180/180*2-1,l=Math.floor(i/11),x=a*(78-l*11),yy=24-l*10-((i*7)%5);h+=`<circle cx="${x.toFixed(1)}" cy="${yy}" r="9" fill="${i%3?'#b5713a':'#cf8c52'}" stroke="#8a5126" stroke-width="1.5"/>`}}}
+  pieces.forEach((k,i)=>{const n=pieces.length,x=(i-(n-1)/2)*Math.min(46,130/n);h+=`<svg x="${x-33}" y="${-36-(i%2)*7}" width="66" height="66" viewBox="0 0 60 60" overflow="visible">${FOOD[k].svg}</svg>`});
+  E.pile.innerHTML=h}
+const bubble=on=>E.bubble.setAttribute('opacity',on?1:0);
+const phrase=()=>{const p=isPour();if(p)return FOOD[p].one;return Object.keys(need).map(k=>need[k]===1?(level()?'one ':'a ')+FOOD[k].one:NUM[need[k]]+' '+FOOD[k].many).join(' and ')};
+function askLine(){say(level()?phrase()[0].toUpperCase()+phrase().slice(1)+', please!':'Steve wants '+phrase()+'!')}
+
+function layout(){const W=innerWidth,Hh=innerHeight,sh=$('shelf').getBoundingClientRect(),top=Math.max(84,W<620?100:78),h=Math.min(sh.top-top-14,W*445/660);
+  cat.style.height=h+'px';cat.style.width=h*660/445+'px';cat.style.top=(sh.top-h-10)+'px'}
+const bowlAt=()=>{const r=E.bowl.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height*.3]};
+const overBowl=(x,y)=>{const r=cat.getBoundingClientRect(),[bx,by]=bowlAt();return Math.hypot((x-bx)/(r.width*.3),(y-by)/(r.height*.42))<1};
+const overCat=(x,y)=>{const r=cat.getBoundingClientRect(),u=(x-r.left)/r.width*660-330,v=(y-r.top)/r.height*445-345;return Math.abs(u)<135&&v>-300&&v<30};
+
+// ---------- a round: ask, feed, eat, pet, trick ----------
+function ask(){
+  const lv=level(),solid=['fish','chicken','shrimp'];need={};got={};fill=0;love=0;pieces.length=0;idle=0;
+  let key;do{need={};
+    if(Math.random()<.34)need[Math.random()<.5?'kibble':'water']=1;
+    else if(lv===0)need[solid[rnd(0,2)]]=1;
+    else if(lv===1)need[solid[rnd(0,2)]]=rnd(2,3);
+    else if(Math.random()<.45)need[solid[rnd(0,2)]]=rnd(3,5);
+    else{const a=rnd(0,2),b=(a+rnd(1,2))%3,n=rnd(1,3);need[solid[a]]=n;need[solid[b]]=rnd(1,Math.min(3,5-n))}
+    key=JSON.stringify(need)}while(key===lastWant);lastWant=key;
+  state='ask';hideT=lv===3&&!isPour()?4.5:0;Object.assign(to,{ear:1,hx:0,hy:0,tilt:0,sy:1,shut:0,wash:0,loaf:0,look:0,hop:0});tailV=1;
+  E.lineMark.setAttribute('opacity',0);drawWant();drawBowl();bubble(true);meow();const r=run;setTimeout(()=>{if(r===run&&state==='ask')askLine()},700)}
+function refuse(k){ // not what he wants: he sniffs, turns his head away, and that is all
+  tone(300,.18,'sine',.07,240);const s=Math.random()<.5?-1:1;to.look=-s;to.hx=s*16;to.tilt=s*13;setTimeout(()=>{if(state==='ask')Object.assign(to,{look:0,hx:0,tilt:0})},900);
+  say((got[k]||0)>=(need[k]||0)&&need[k]?'That’s enough '+FOOD[k].many+'!':'Not that one!');if(hideT<0)peek()}
+function give(k){
+  if(state!=='ask')return false;
+  if(!need[k]||(got[k]||0)>=need[k]){refuse(k);return false}
+  got[k]=(got[k]||0)+1;pieces.push(k);drawBowl();drawWant();idle=0;to.ear=.5;const total=pieces.length,want=Object.values(need).reduce((a,b)=>a+b,0);
+  tone(440+total*90,.14,'triangle',.12);if(total<want||want>1)say(NUM[total][0].toUpperCase()+NUM[total].slice(1)+'!');
+  if(total===want){state='wait';setTimeout(eat,want>1?800:350)}return true}
+async function eat(){
+  const r=run;state='eat';bubble(false);E.lineMark.setAttribute('opacity',0);to.ear=0;to.hy=118;to.look=0;tailV=1.6;const water=isPour()==='water',pour=!!isPour();
+  await wait(450);const bites=pour?6:Math.max(3,pieces.length*2),n0=pieces.length,f0=fill;
+  for(let i=1;i<=bites;i++){if(r!==run)return;to.mouth=1;water?tone(520+Math.random()*120,.07,'sine',.09,300):crunch();await wait(130);to.mouth=0;to.hy=i%2?108:120;
+    if(pour)fill=f0*(1-i/bites);else pieces.length=Math.round(n0*(1-i/bites));drawBowl();await wait(170)}
+  if(r!==run)return;
+  meals++;to.fat=meals/MEALS;to.hy=0;to.mouth=0;say(['Yum yum!','Mmm, thank you!','That was tasty!'][rnd(0,2)]);
+  saveProg(p=>{const c=p.steve=p.steve||{};c.meals=(c.meals||0)+1;c.most=Math.max(c.most||0,n0)});addStars(1);
+  const b=cat.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height*.4,8);await wait(1100);if(r!==run)return;
+  state='pet';love=0;idle=0;drawWant();bubble(true);say('Now stroke Steve!')}
+async function loved(){
+  const r=run;state='trick';bubble(false);purr(.7);to.shut=1;say('Purrrr. Steve loves you!');hop();saveProg(p=>{const c=p.steve=p.steve||{};c.pets=(c.pets||0)+1});
+  await wait(1700);if(r!==run)return;purr(0);to.shut=0;
+  if(meals>=MEALS)return nap();
+  const t=['wash','loaf','sit','jump'][rnd(0,3)];
+  if(t==='wash'){to.wash=1;to.shut=1;say('Steve washes his face.')}
+  else if(t==='loaf'){to.loaf=1;to.sy=.62;say('Look, Steve is a loaf of bread!')}
+  else if(t==='sit'){to.sy=1.17;to.tilt=8;say('Steve sits up tall!')}
+  else{meow('short');for(let i=0;i<2;i++){to.hop=1;tone(300,.2,'sine',.08,620);await wait(210);to.hop=0;await wait(260)}say('Boing!')}
+  await wait(2500);if(r!==run)return;Object.assign(to,{wash:0,loaf:0,sy:1,tilt:0,shut:0});await wait(600);if(r===run)ask()}
+async function nap(){
+  const r=run;state='nap';document.body.classList.add('night');Object.assign(to,{loaf:1,sy:.6,shut:1,hy:14,ear:.3});tailV=.3;E.zzz.setAttribute('opacity',1);purr(.35);sfx.good();
+  say('Steve is full and sleepy. Good night, Steve!');addStars(2);saveProg(p=>{const c=p.steve=p.steve||{};c.naps=(c.naps||0)+1});
+  if(S.level==='auto'&&(S.autoIdx||0)<3){S.autoIdx=(S.autoIdx||0)+1;save()}
+  await wait(6500);if(r!==run)return;wake()}
+function wake(){document.body.classList.remove('night');E.zzz.setAttribute('opacity',0);purr(0);meals=0;to.fat=0;say('Good morning, Steve!');const r=run;setTimeout(()=>{if(r===run)ask()},1500);state='wait';Object.assign(to,{loaf:0,sy:1,shut:0,hy:0,ear:0})}
+function restart(){run++;for(const f of flies)f.el.remove();flies.clear();hold=null;purr(0);document.body.classList.remove('night');E.zzz.setAttribute('opacity',0);meals=0;to.fat=0;ask()}
+
+// ---------- every frame: pouring, purring, the hint ----------
+let pourSnd=0,heartT=0,touch=0;
+function tick(dt){
+  if(!panel.hidden)return;
+  if(hideT>0){hideT-=dt;if(hideT<=0){hideT=-1;drawWant()}}
+  if(hold&&hold.pour&&state==='ask'){
+    const ok=need[hold.k];
+    if(ok){const [bx,by]=bowlAt(),r=cat.getBoundingClientRect();hold.el.style.left=(bx+r.width*.1)+'px';hold.el.style.top=(by-r.height*.24)+'px';hold.el.classList.add('tip');
+      if((hold.t+=dt)>.3){fill+=dt*.5;idle=0;drawBowl();if((pourSnd-=dt)<0){pourSnd=.09;hold.k==='water'?tone(700+fill*500+Math.random()*80,.09,'sine',.06):tone(1300+Math.random()*900,.03,'square',.025)}
+        if(fill>1){spill(hold.k);endPour()}}}}
+  if(state==='pet'){touch=Math.max(0,touch-dt*1.6);purr(Math.min(1,touch*1.4));to.shut=touch>.25?1:0;to.ear=touch>.1?0:.25;to.tilt=touch>.25?Math.sin(T*2)*7:0;tailV=touch>.2?.6:1}
+  if(state==='ask'||state==='pet'){idle+=dt;if(idle>9){idle=0;
+    if(state==='pet')say('Stroke Steve!');else{if(hideT<0)peek();askLine();const k=Object.keys(need).find(k=>(got[k]||0)<need[k]),el=document.querySelector(`.food[data-k="${k}"]`);if(el){el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig')}}}}
+}
+function peek(){hideT=4;drawWant()}
+function spill(k){ // a bit too much: some of it lands on the floor and Steve bats it away
+  const r=cat.getBoundingClientRect(),[bx,by]=bowlAt();for(let i=0;i<7;i++){const d=document.createElement('div');d.className='burst';d.style.cssText=`left:${bx}px;top:${by}px;width:18px;height:18px;border-radius:50%;background:${k==='water'?'#5bc0f5':'#b5713a'};--dx:${(i-3)*r.width*.09}px;--dy:${r.height*.2}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
+  to.wash=1;setTimeout(()=>{if(state!=='trick')to.wash=0},700);tone(500,.2,'triangle',.08,900);say('Oops, a little extra!')}
+function endPour(){
+  if(!hold)return;const h=hold;hold=null;flies.delete(h);h.src.classList.remove('held');h.el.remove();
+  if(state!=='ask')return;
+  if(!need[h.k]){refuse(h.k);return}
+  if(fill>=.72){state='wait';got[h.k]=1;drawWant();sfx.pop();setTimeout(eat,fill>1?1100:450)}
+  else{E.lineMark.setAttribute('opacity',1);say(fill>.1?'A little more!':'Hold it to pour!')}}
+
+// ---------- touch ----------
+let hold=null;const flies=new Set(),pets=new Map();
+function flyTo(h,x,y,then){h.el.classList.add('go');h.el.style.left=x+'px';h.el.style.top=y+'px';setTimeout(()=>{if(flies.has(h)){flies.delete(h);h.el.remove();h.src.classList.remove('held');then&&then()}},390)}
+document.addEventListener('pointerdown',e=>{
+  if(!panel.hidden||e.target.closest('#gear,#backBtn'))return;
+  e.preventDefault();audio();
+  const size=Math.max(e.width||0,e.height||0),edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98,palm=size>110||edge;
+  const onCat=overCat(e.clientX,e.clientY);
+  sparkle(e.clientX,e.clientY,palm&&!onCat);
+  if(!primed){if(palm)return;primed=true;if(state==='ask'){meow();setTimeout(askLine,500)}return}
+  // stroking works with every finger, and a whole hand too
+  if(onCat&&!edge&&(state==='pet'||state==='ask')){pets.set(e.pointerId,[e.clientX,e.clientY]);if(state==='pet'){touch=Math.min(1.2,touch+.25);stroke(18,e)}}
+  if(palm)return;
+  if(e.target.closest('#bubble')&&state==='ask'){if(hideT<0)peek();askLine();idle=0;return}
+  const f=e.target.closest('.food');if(!f){if(!onCat)sfx.pop();return}
+  if(state!=='ask'||hold){sfx.pop();return}
+  const k=f.dataset.k,el=document.createElement('div');el.className='fly';el.innerHTML=foodSVG(k);el.style.left=e.clientX+'px';el.style.top=(e.clientY-20)+'px';document.body.appendChild(el);
+  f.classList.add('held');hold={id:e.pointerId,k,el,src:f,x:e.clientX,y:e.clientY,moved:false,pour:FOOD[k].pour,t:0};flies.add(hold);tone(560,.06,'sine',.06);idle=0;
+  if(hold.pour&&need[k])E.lineMark.setAttribute('opacity',1);
+},{passive:false});
+function stroke(d,e){ // hearts float up while a hand moves over his fur
+  if(state!=='pet')return;idle=0;touch=Math.min(1.2,touch+d/260);love=Math.min(1,love+d/2300);
+  if(performance.now()-heartT>150){heartT=performance.now();const h=document.createElement('div');h.className='heart';h.innerHTML='<svg viewBox="-50 -50 100 100"><path d="M0 40 C-62 -4 -42 -46 -17 -40 Q-4 -37 0 -23 Q4 -37 17 -40 C42 -46 62 -4 0 40Z" fill="#ff5c8a"/></svg>';
+    h.style.left=e.clientX+'px';h.style.top=e.clientY+'px';h.style.setProperty('--dx',(Math.random()*60-30)+'px');document.body.appendChild(h);setTimeout(()=>h.remove(),1200);drawWant()}
+  if(love>=1)loved()}
+document.addEventListener('pointermove',e=>{
+  if(hold&&e.pointerId===hold.id){if(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>14)hold.moved=true;if(!(hold.pour&&need[hold.k])){hold.el.style.left=e.clientX+'px';hold.el.style.top=(e.clientY-20)+'px'}return}
+  const p=pets.get(e.pointerId);if(p){const d=Math.hypot(e.clientX-p[0],e.clientY-p[1]);p[0]=e.clientX;p[1]=e.clientY;if(overCat(e.clientX,e.clientY))stroke(Math.min(d,80),e)}
+});
+function up(e){pets.delete(e.pointerId);
+  if(!hold||e.pointerId!==hold.id)return;
+  if(hold.pour)return endPour();
+  const h=hold;hold=null;const r=h.src.getBoundingClientRect(),back=()=>{},[bx,by]=bowlAt();
+  if(e.type!=='pointercancel'&&(!h.moved||overBowl(e.clientX,e.clientY)||overCat(e.clientX,e.clientY))){
+    if(need[h.k]&&(got[h.k]||0)<need[h.k])flyTo(h,bx,by,()=>give(h.k));
+    else{refuse(h.k);flyTo(h,r.left+r.width/2,r.top+r.height/2,back)}}
+  else flyTo(h,r.left+r.width/2,r.top+r.height/2,back)}
+document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+
+// ---------- parent panel ----------
+const lv=$('levels');lv.innerHTML=LEVELS.map(m=>`<button data-m="${m.id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
+function syncPanel(){purr(0);lv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.level));$('voice').checked=S.voice;$('cats').checked=S.cats!==false}
+lv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.m;if(S.level==='auto')S.autoIdx=0;save();syncPanel()});
+for(const k of['voice','cats'])$(k).addEventListener('change',e=>{S[k]=e.target.checked;save()});
+$('close').addEventListener('click',()=>{panel.hidden=true;audio();restart()});
+
+$('score').textContent=jar;
+addEventListener('resize',layout);layout();ask();
+last=performance.now();catRaf=requestAnimationFrame(frame);
+if(location.search.includes('test'))window.__steve={get state(){return state},get need(){return need},get got(){return got},get fill(){return fill},get love(){return love},get meals(){return meals},get bubbleHidden(){return hideT<0},S,to,cur,restart,set(n){need=n;got={};pieces.length=0;fill=0;state='ask';drawWant();drawBowl()}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -41,7 +41,8 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
   r170, MIT) for the 3D island; the island's script is a module that imports it.
 - Shared characters: Pip (a little orange dragon with teal spikes, horns and tiny
   wings), Moon, and Pip's friends Tula (turtle, beach), Kiki (parrot, jungle),
-  Momo (snow bunny, mountain) and Fizz (blue dragon, meadow). Pip's SVG is identical in every DOM game;
+  Momo (snow bunny, mountain), Fizz (blue dragon, meadow) and Steve (the family's cat: gray
+  with tiger stripes, ears that always stand up, never folded). Pip's SVG is identical in every DOM game;
   the platformer draws the same shapes on canvas in `drawPip`.
 
 ## Kid kit
@@ -91,6 +92,10 @@ Beads: each day (seeded by the date) ten beads lie around the island; walking cl
 picks one up into `progress.beads.letters/shapes` (kept for good; `beads.today` lists
 today's picked ones). Missing letters of the child's name (`tellie-beads`.name, set in
 the bead game's parent panel) come first. Pip's Beads uses them without limit.
+Steve is shy: he lives in a box at `PLACES.g_steve` and wants one treat per visit (`TREATS`, spots at
+`PLACES.t_<treat>`, carried in the bag as `t_<treat>`). `progress.island.steve.trust` goes 0 hiding, 1 peeking,
+2 beside the box, 3 a friend; only then does his spot open Steve's Kitchen. After a treat he is full until
+the island is opened again, or for two minutes.
 From about 6 pm to 6 am by the iPad's clock the island fades to a sunset look with
 fireflies, crickets and quieter sounds (parent setting "Evening light": by the
 clock / always day / always evening; `?evening` forces it for testing).
