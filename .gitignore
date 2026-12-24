@@ -1,0 +1,5 @@
+voice/voice.json
+voice/voice-*.bin
+_site/
+.voice/
+__pycache__/

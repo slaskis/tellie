@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<script src="../../voice/voice.js"></script>
 <title>Pip's Island</title>
 <style>
 /* ---- kid kit (shared look, same in every game) ---- */
@@ -422,7 +423,7 @@ const HM=(()=>{
 
 // ---------- special places ----------
 const at=(x,z,dy)=>new V3(x,H(x,z)+(dy||0),z);
-const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[48,24],g_match:[-17,5],g_steve:[3,35],t_fish:[20,22],t_shrimp:[46,36],t_chicken:[0,-30],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
+const PLACES={spawn:[0,47],fizz:[-2,18],g_pip:[-22,46],g_bridge:[CROSS[1].x,CROSS[1].z],g_memory:[12,26],g_music:[37,27],g_typing:[-30,-24],g_math:[3,-40],g_paint:[10,14],g_jigsaw:[-6,-5],g_beads:[48,24],g_match:[-17,5],g_steve:[3,35],g_market:[-8,30],t_fish:[20,22],t_shrimp:[46,36],t_chicken:[0,-30],g_maze:HM.centre(...HM.goal),crab:[16,49],jungle:[-32,-4],summit:PEAK1,map:[-6,44],chest:[-8,-28],
   flag0:[34,40],flag1:[-40,12],flag2:[40,-20],castle:[-6,-52],ball:[-51,-2],
   // friends' projects: a workshop (w_) and three things to find for each
   w_raft:[-44,35],q_log:[-52,22],q_leaf:[-31,31],q_rope:[-54,10],
@@ -604,6 +605,7 @@ function makeKiki(){
   const wings=[-1,1].map(s=>{const w=new THREE.Group();w.position.set(s*.42,1.15,-.05);g.add(w);part(w,SPH(.3,10,8),blue,[s*.08,-.2,0],[.35,1,.75]);return w});
   part(g,new THREE.ConeGeometry(.16,.6,6),blue,[0,.45,-.45],null,[-2.4,0,0]);
   for(const s of[-1,1])part(g,new THREE.CylinderGeometry(.04,.04,.3,5),lam('#f59f00'),[s*.15,.15,0]);
+  if(((loadProg().market||{}).bought||{}).bow){for(const s of[-1,1])part(g,new THREE.ConeGeometry(.2,.36,4),lam('#ff6b6b'),[s*.2,1.37,.4],[1,1,.5],[0,0,s*Math.PI/2]);part(g,SPH(.1,10,8),lam('#ff8787'),[0,1.37,.44])}   // bought at the market
   g.userData.wings=wings;return g;
 }
 function makeMomo(){
@@ -779,6 +781,11 @@ const HIDDEN={
   maze:{name:'Pip’s Maze Book',say:'the maze book',build:g=>{part(g,new THREE.CylinderGeometry(.12,.18,1.2,6),lam('#7a5236'),[0,.6,0]);box(g,1.3,.1,1,'#7a5236',[0,1.25,0],[-.4,0,0]);
     box(g,.6,.05,.85,'#fffaf0',[-.31,1.33,.02],[-.4,0,.12]);box(g,.6,.05,.85,'#fffaf0',[.31,1.33,.02],[-.4,0,-.12]);
     part(g,new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#ffd43b',emissive:'#806000'}),[0,2.3,0])}},
+  market:{name:'Pip’s Market',say:'the market',build:g=>{const b=new THREE.Group(),wood='#b37a43';g.add(b);
+    box(b,3.4,1,1.1,wood,[0,.5,.5]);box(b,3.7,.14,1.35,'#c98d54',[0,1.05,.5]);for(const x of[-1.7,1.7])for(const z of[-.75,1])box(b,.14,2.9,.14,'#a0703d',[x,1.45,z]);
+    for(let i=0;i<7;i++)box(b,.54,.08,2.3,i%2?'#ffffff':'#ff6b6b',[-1.62+i*.54,2.95,.2],[.28,0,0]);
+    [['#f03e3e',-1.2],['#f03e3e',-.92],['#ffd43b',-.35],['#d99a55',.2]].forEach(([c,x])=>part(b,SPH(.16,10,8),lam(c),[x,1.25,.6]));box(b,.6,.4,.45,'#12b886',[1.1,1.3,.45]);
+    for(let i=0;i<3;i++)part(b,new THREE.CylinderGeometry(.17,.17,.06,14),lam('#ffd43b'),[.62,1.16+i*.07,.75])}},
   steve:{name:'Steve’s Kitchen',say:'Steve’s kitchen',build:g=>{const card='#d9a566',b=new THREE.Group();g.add(b);const gx=g.position.x,gz=g.position.z;   // the box lies flat on the slope
     b.rotation.set(-Math.atan((H(gx,gz+1.3)-H(gx,gz-1.3))/2.6),0,Math.atan((H(gx+1.2,gz)-H(gx-1.2,gz))/2.4));
     // a cardboard box lying open towards Pip: at first there are only two ears on top and two eyes in the dark
@@ -1113,6 +1120,28 @@ let moving=false;
     const g=shy.spot.g.position;o.position.y=Math.max(H(g.x+o.position.x,g.z+o.position.z),.02)-g.y}
   o.userData.anim(time*8,moving,dt,time)}
 refreshSteve(true);
+
+// ---------- things bought at Pip's Market (progress.market.bought) ----------
+const OWN=(loadProg().market||{}).bought||{},wares={};
+{ const mk=hiddenSpots.market.g;
+  if(OWN.hat){const h=new THREE.Group();pip3.g.add(h);h.position.set(0,2.02,.12);h.rotation.x=-.06;part(h,new THREE.ConeGeometry(.3,.78,18),toon('#4dabf7'),[0,.34,0]);
+    for(const [y,r] of[[.12,.265],[.36,.17]])part(h,new THREE.TorusGeometry(r,.035,6,20),toon('#ffd43b'),[0,y,0],null,[Math.PI/2,0,0]);part(h,SPH(.1,10,8),toon('#ff6b6b'),[0,.76,0]);wares.hat=h}
+  if(OWN.balloon){const n=Math.min(6,OWN.balloon),B=new THREE.Group();pip3.g.add(B);B.position.set(.62,.85,.1);
+    for(let i=0;i<n;i++){const a=i*2.4,r=n>1?.42:0,x=.25+Math.cos(a)*r,z=-.1+Math.sin(a)*r,y=2.15+(i%3)*.28,c=['#ff6b6b','#4dabf7','#ffd43b','#69db7c','#da77f2','#ffa94d'][i];
+      part(B,SPH(.36,14,12),lam(c),[x,y,z],[1,1.18,1]);const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(0,0,0),new V3(x*.6,y*.5,z*.6),new V3(x,y-.42,z)]),new THREE.LineBasicMaterial({color:'#868e96'}));B.add(l)}wares.balloon=B}
+  if(OWN.cushion){const g=shy.spot.g.position,x=g.x-3.1,z=g.z+.4,c=new THREE.Group();c.position.set(x,Math.max(H(x,z),.02)+.16,z);scene.add(c);part(c,SPH(.95,18,12),soft('#845ef7'),[0,0,0],[1,.24,.8]);part(c,SPH(.6,14,10),soft('#b197fc'),[0,.1,0],[1,.24,.8])}
+  if(OWN.lights)['#ffd43b','#ff8787','#74c0fc','#8ce99a','#ffd43b','#da77f2','#74c0fc'].forEach((c,i)=>part(mk,SPH(.13,10,8),new THREE.MeshBasicMaterial({color:c}),[-1.65+i*.55,2.38-(i%2)*.14,1.42],[1,1.25,1]));
+  if(OWN.pinwheel){const x=mk.position.x+3.4,z=mk.position.z+.9,w=new THREE.Group();w.position.set(x,Math.max(H(x,z),.02),z);scene.add(w);part(w,new THREE.CylinderGeometry(.07,.07,3,8),lam('#a0703d'),[0,1.5,0]);const r=new THREE.Group();r.position.set(0,3,.16);r.rotation.x=-.5;w.add(r);const s=new THREE.Group();r.add(s);
+    ['#ff6b6b','#ffd43b','#51cf66','#4dabf7'].forEach((c,i)=>{const f=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(0,1.15),new THREE.Vector2(.8,.75)]),m=new THREE.Mesh(new THREE.ShapeGeometry(f),new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));m.rotation.z=i*Math.PI/2;m.castShadow=true;s.add(m)});part(r,SPH(.13,10,8),lam('#ffffff'),[0,0,.05]);wares.pinwheel=s}
+  if(OWN.boat){const b=new THREE.Group();scene.add(b);part(b,SPH(1,16,10),lam('#e8590c'),[0,.25,0],[1.9,.6,.85]);box(b,3.1,.1,1.25,'#c98d54',[0,.55,0]);part(b,new THREE.CylinderGeometry(.07,.07,3.6,8),lam('#7a5236'),[0,2.2,0]);
+    for(const [c,pts] of[['#ffffff',[[.12,.8],[.12,3.8],[1.7,.9]]],['#ff8787',[[-.12,.9],[-.12,3.3],[-1.35,.9]]]]){const m=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x,y)))),new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));b.add(m)}wares.boat=b}
+}
+function updateWares(dt,time){
+  if(wares.balloon){wares.balloon.rotation.z=Math.sin(time*1.6)*.1;wares.balloon.rotation.x=-.1+Math.sin(time*1.1)*.07}
+  if(wares.pinwheel)wares.pinwheel.rotation.z-=dt*2.2;
+  if(wares.boat){ // sails to and fro off the beach where Pip starts
+    const a=Math.PI/2+Math.sin(time*.07)*.13,r=62.2*coast(a)*WS,b=wares.boat;b.position.set(Math.cos(a)*r,Math.sin(time*1.4)*.1,Math.sin(a)*r);b.rotation.y=(Math.cos(time*.07)>0?Math.PI:0);b.rotation.z=Math.sin(time*1.1)*.05}
+}
 
 addSpot('map',PLACES.map,'🗺️','#c08552',()=>startHunt(),g=>{
   const post=new THREE.Mesh(new THREE.BoxGeometry(.3,2.4,.3),lam('#8b5a3c'));post.position.y=1.2;g.add(post);
@@ -1541,7 +1570,7 @@ function frame(now){
   for(const s of spots){if(!s.g.visible)continue;s.icon.position.y=(s.iconY||4.6)+Math.sin(time*2.5+s.g.position.x)*.25;s.ring.material.opacity=.45+Math.sin(time*3)*.3;
     if(s.g.userData.spin)s.g.userData.spin.rotation.y+=dt;if(s.g.userData.cloth)s.g.userData.cloth.rotation.y=Math.sin(time*3)*.25;}
   if(tapRing.visible){tapT+=dt;const k=Math.min(1,tapT/.9);drapeTap(tapSize*(.7+.45*(1-(1-k)*(1-k))));tapRing.material.opacity=Math.max(0,1-k*k);if(tapT>.9)tapRing.visible=false}
-  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateQuests(dt,time);updateBeads(dt,time);updateToys(dt);updateSteve(dt,time);
+  updateShower(dt);updateZone(dt);updateOcclusion();updateFollowers(dt,time);updateEvening(dt);updateSounds(dt);updateHint(dt,moving);updateQuests(dt,time);updateBeads(dt,time);updateToys(dt);updateSteve(dt,time);updateWares(dt,time);
   if(!hedgeWon){const c=HM.cellOf(P.pos.x,P.pos.z);if(c&&c[0]===HM.goal[0]&&c[1]===HM.goal[1]){hedgeWon=true;sfx.good();addStars(3);burstAt(P.pos,18);banner('🌿 You found the way through the maze!');
     saveProg(p=>{const s=p.island=p.island||{};s.hedge=(s.hedge||0)+1})}}
   for(const k in homes)if(homes[k].visible){const ha=homes[k].userData.anim;if(ha){ha(0,false,dt,time);continue}homes[k].position.y=homes[k].userData.baseY+Math.abs(Math.sin(time*2+k.length))*.12}

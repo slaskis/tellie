@@ -23,10 +23,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Record the spoken lines (voice/lines.txt) with Kokoro. Finished clips are cached, so only new or
+      # changed lines take time. If anything here fails the site still deploys, with the iPad's own voice.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cached recordings
+        id: clips
+        uses: actions/cache/restore@v4
+        with:
+          path: .voice/clips
+          key: voice-clips-${{ hashFiles('voice/lines.txt', 'voice/make.py') }}
+          restore-keys: voice-clips-
+      - name: Cached voice model
+        if: steps.clips.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .voice/models
+          key: kokoro-v1.0
+      - name: Record the voice
+        id: voice
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          pip install -q kokoro-onnx==0.6.1 lameenc==1.9.0
+          python voice/make.py --models .voice/models --cache .voice/clips --out voice
+      - name: Keep the recordings
+        if: steps.voice.outcome == 'success' && steps.clips.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .voice/clips
+          key: voice-clips-${{ hashFiles('voice/lines.txt', 'voice/make.py') }}
+      - name: Warn when the voice is missing
+        if: steps.voice.outcome != 'success'
+        run: |
+          rm -f voice/voice.json voice/voice-*.bin
+          echo '::warning::The voice could not be recorded; this version speaks with the iPad voice.'
+
       - name: Build site
         run: |
           mkdir _site
-          rsync -a --exclude '.git*' --exclude '_site' --exclude 'README.md' --exclude 'CLAUDE.md' --exclude 'PROMPT.md' ./ _site/
+          rsync -a --exclude '.git*' --exclude '_site' --exclude '.voice' --exclude '__pycache__' --exclude 'voice/make.py' --exclude 'voice/lines.txt' --exclude 'README.md' --exclude 'CLAUDE.md' --exclude 'PROMPT.md' ./ _site/
           cd _site
           # Precache list: every file, with directories mapped to their trailing-slash URL.
           files=$(find . -type f ! -name sw.js | sed 's#^\./##' | sort | python3 -c '

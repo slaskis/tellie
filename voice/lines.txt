@@ -1,0 +1,367 @@
+# Every line the games say out loud. CI turns each one into a recording (see make.py).
+#   {a|b}  makes one line for each choice      {1..9}  makes one line for each number
+#   <n> …  is the part after a number; the player puts the number in front ("7 " + "stars float back …")
+# The player looks for the whole text first, then sentence by sentence, then numbers and letters one by one.
+# Whatever is missing here is spoken by the iPad's own voice, so nothing goes silent.
+
+# --- numbers, letters and sums (also used to put longer ones together)
+{0..100}
+{1|2|3|4|5|6|7|8|9} hundred
+plus
+minus
+equals
+{A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z}
+{One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten}!
+{Eleven|Twelve|Thirteen|Fourteen|Fifteen}!
+{One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen}.
+
+# --- the friends say hello, and the island
+Welcome to Pip's Island! Tap where you want Pip to go.
+Good evening on Pip's Island! The fireflies are out. Tap where you want Pip to go.
+Hello Pip! I'm Tula the turtle. Will you help me find my shells?
+More shells!
+Squawk! I'm Kiki the parrot! Let's play hide and seek!
+Hide and seek again!
+Hi Pip! I'm Momo. I love stars! Let's catch some!
+Stars again!
+Hi Pip! I'm Fizz. I'm a dragon too! Can I come with you?
+Hi Pip!
+Meow! Steve is not shy any more. He wants to come with you!
+Meow!
+You found {Moon's lantern|the stepping stones|Dragon Pairs|the Music Cave|Kiki's letter tree|the maze book|the market|Steve's kitchen|the bead board|the bead stall|the jigsaw table|the painting easel|the giant calculator}! Let's play!
+{Moon's lantern|the stepping stones|Dragon Pairs|the Music Cave|Kiki's letter tree|the maze book|the market|Steve's kitchen|the bead board|the bead stall|the jigsaw table|the painting easel|the giant calculator}!
+The {stream|beach|jungle|mountain|meadow}!
+Crash! Watch it build again!
+Kick!
+What a view! Catch the falling stars!
+Wow, what a view!
+You caught 1 star!
+You caught {2..40} stars!
+# treasure hunt
+A treasure map! Follow the flags to find the treasure.
+Find the red flag on the beach!
+Find the blue flag in the jungle!
+Find the yellow flag on the mountain!
+You found the {red|blue|yellow} flag!
+You found all the flags!
+Now find the treasure chest in the middle of the island!
+Treasure! Ten stars, and a golden crown for Pip!
+Treasure! Ten shiny stars!
+# Tula's shells and Kiki's hide and seek
+Tula wants the {pink|blue|yellow} shells. Can you find them?
+Now Tula wants the big shells!
+Yay! All of them!
+Tula is so happy!
+Well done!
+Thank you for helping Tula!
+That's a {pink|blue|yellow} shell.
+That one is little.
+Where is the {monkey|parrot|tiger|elephant|frog|sloth}?
+You found the {monkey|parrot|tiger|elephant|frog|sloth}!
+That's the {monkey|parrot|tiger|elephant|frog|sloth}!
+All the animals say thank you!
+# beads on the island
+You found the letter {A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z}!
+You found a {star|heart|flower|moon|fish} bead!
+# friends' projects
+Tula wants to build a raft! Can you find a log, a big leaf and a rope?
+Kiki wants to bake a fruit cake! Can you find a banana, a coconut and strawberries?
+Momo is building a snowman! Can you find a carrot, a scarf and a hat?
+Fizz wants to make a kite! Can you find paper, a ribbon and some string?
+Hooray! Tula's raft is ready! Splash!
+Yum! Kiki baked a fruit cake!
+Hello, Mister Snowman!
+Whee! Fizz's kite is flying!
+You found {a log|a big leaf|a rope|a banana|a coconut|strawberries|a carrot|a scarf|a hat|paper|a ribbon|string|a fish|a shrimp|a chicken leg}!
+Bring it to {Tula|Kiki|Momo|Fizz|Steve}!
+{A log|A big leaf|A rope|A banana|A coconut|Strawberries|A carrot|A scarf|A hat|Paper|A ribbon|String}! Thank you!
+Tula still needs {a log|a big leaf|a rope|a log and a big leaf|a log and a rope|a big leaf and a rope}!
+Kiki still needs {a banana|a coconut|strawberries|a banana and a coconut|a banana and strawberries|a coconut and strawberries}!
+Momo still needs {a carrot|a scarf|a hat|a carrot and a scarf|a carrot and a hat|a scarf and a hat}!
+Fizz still needs {paper|a ribbon|string|paper and a ribbon|paper and string|a ribbon and string}!
+Now {Tula|Kiki|Momo|Fizz} needs help! Let's go and see!
+# shy Steve
+Shh! A shy cat lives in this box. His name is Steve. Can you find him a fish?
+Steve is peeking out! Can you find him a shrimp?
+Steve came out to see you! Can you find him a chicken leg?
+Here you are, Steve!
+Look! Steve is peeking out. He likes that!
+Steve came out of his box! He likes you.
+Steve is full now. He is still a little shy. Come back and see him later!
+Steve is hungry again! Can you find him {a fish|a shrimp|a chicken leg}?
+
+# --- Pip and the Fallen Stars (platformer)
+One windy night, a big gust blew all of Moon's stars down onto the hills.
+Without her stars, Moon felt too sad to shine.
+Don't worry, Moon! said Pip the little dragon. I'll bring your stars back!
+Bonk the golden boxes. Bounce on the grumpy Grumplings to make them giggle. Some boxes hide a magic feather!
+Moon has all her stars back, and she is shining bright again!
+Thank you, Pip! said Moon. The end.
+Level 1: Morning Meadow
+Level 2: Sunset Hills
+Level 3: Starry Night
+Oh no, Pip is all tired out! Let's try this level again.
+Whoosh!
+1 star float back up to Moon.
+<n> stars float back up to Moon.
+Whoosh! Pip sends a wish up to Moon.
+Big wings! Now Pip can fly up again in the air!
+
+# --- calculator
+How many stars?
+How many stars altogether?
+How many are left?
+1 plus {1..9}.
+2 plus {1..8}.
+3 plus {1..7}.
+4 plus {1..6}.
+5 plus {1..5}.
+6 plus {1..4}.
+7 plus {1..3}.
+8 plus {1..2}.
+9 plus 1.
+2 take away 1.
+3 take away {1..2}.
+4 take away {1..3}.
+5 take away {1..4}.
+Yes!
+1 stars!
+{2..5} stars!
+1 plus 1 is 2!
+1 plus 2 is 3!
+1 plus 3 is 4!
+1 plus 4 is 5!
+1 plus 5 is 6!
+1 plus 6 is 7!
+1 plus 7 is 8!
+1 plus 8 is 9!
+1 plus 9 is 10!
+2 plus 1 is 3!
+2 plus 2 is 4!
+2 plus 3 is 5!
+2 plus 4 is 6!
+2 plus 5 is 7!
+2 plus 6 is 8!
+2 plus 7 is 9!
+2 plus 8 is 10!
+3 plus 1 is 4!
+3 plus 2 is 5!
+3 plus 3 is 6!
+3 plus 4 is 7!
+3 plus 5 is 8!
+3 plus 6 is 9!
+3 plus 7 is 10!
+4 plus 1 is 5!
+4 plus 2 is 6!
+4 plus 3 is 7!
+4 plus 4 is 8!
+4 plus 5 is 9!
+4 plus 6 is 10!
+5 plus 1 is 6!
+5 plus 2 is 7!
+5 plus 3 is 8!
+5 plus 4 is 9!
+5 plus 5 is 10!
+6 plus 1 is 7!
+6 plus 2 is 8!
+6 plus 3 is 9!
+6 plus 4 is 10!
+7 plus 1 is 8!
+7 plus 2 is 9!
+7 plus 3 is 10!
+8 plus 1 is 9!
+8 plus 2 is 10!
+9 plus 1 is 10!
+2 take away 1 is 1!
+3 take away 1 is 2!
+3 take away 2 is 1!
+4 take away 1 is 3!
+4 take away 2 is 2!
+4 take away 3 is 1!
+5 take away 1 is 4!
+5 take away 2 is 3!
+5 take away 3 is 2!
+5 take away 4 is 1!
+Wow! Something new!
+Hmm, {0..99}?
+Let's count together!
+Free calculator!
+
+# --- typing
+Find {A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z}.
+A, like apple.
+B, like ball.
+C, like cat.
+D, like dog.
+E, like egg.
+F, like fish.
+G, like grapes.
+H, like house.
+I, like ice cream.
+J, like juice.
+K, like kite.
+L, like lion.
+M, like moon.
+N, like nose.
+O, like octopus.
+P, like penguin.
+Q, like queen.
+R, like rainbow.
+S, like sun.
+T, like tree.
+U, like umbrella.
+V, like van.
+W, like whale.
+X, like fox.
+Y, like yo-yo.
+Z, like zebra.
+{A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z}{.|!}
+{Apple|Ball|Cat|Dog|Egg|Fish|Grapes|House|Ice cream|Juice|Kite|Lion|Moon|Nose|Octopus|Penguin|Queen|Rainbow|Sun|Tree|Umbrella|Van|Whale|Fox|Yo-yo|Zebra}!
+That's {A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z}.
+Let's spell {cat|dog|sun|moon|star|fish|bus|car|hat|cow|pig|bee|egg|bed|cake|duck|frog|boat|tree|pip}.
+You spelled {cat|dog|sun|moon|star|fish|bus|car|hat|cow|pig|bee|egg|bed|cake|duck|frog|boat|tree|pip}!
+{Star|Bus|Car|Hat|Cow|Pig|Bee|Bed|Cake|Duck|Frog|Boat|Pip}!
+Type anything!
+Type some letters first!
+
+# --- counting bridge
+Pip needs 1 stone to cross the river. Tap the stones!
+Pip needs {2..10} stones to cross the river. Tap the stones!
+Pip needs 1 stone. Tap Pip when it's ready!
+Pip needs {2..10} stones. Tap Pip when it's ready!
+Pip needs {1..10} stones. Tap the stones first!
+Pip needs {1..10}.
+1 stone.
+{2..12} stones.
+More stones please!
+Too many! Pip only needs {1..10}.
+{1..10}! Let's go!
+The river is full!
+That's lots of stones! Tap Pip!
+Hooray!
+Pip made it!
+Yay, well done!
+zero
+
+# --- memory, music, maze, paint, jigsaw
+Find two that are the same!
+Find the pairs!
+{dog|cat|frog|lion|pig|cow|monkey|penguin|fox|turtle}
+You found them all!
+Listen to Pip. Then you play it!
+Wow! You remembered eight notes!
+Beautiful!
+You did it!
+Lovely!
+Listen again!
+Press the red button and play something first!
+Help the bee find the flower!
+Buzz buzz!
+Help the mouse find the cheese!
+Yum, cheese!
+Fly the rocket to the moon!
+Hello, Moon!
+Help the fish swim home!
+Splash!
+Help the puppy find the bone!
+Woof woof!
+Help the bunny find the carrot!
+Crunch crunch!
+Help the snail find the strawberry!
+Slow and steady!
+Help the bear find the honey!
+Mmm, honey!
+Help the frog hop to the lily pad!
+Ribbit!
+Drive the train home!
+Choo choo!
+Help the ladybug find the leaf!
+Help the penguin find a fish!
+Yummy!
+Drive the car to the petrol pump!
+Vroom!
+This way!
+Let's draw! You can use all your fingers!
+{Pip|Tula|Kiki|Momo|Fizz|Steve}
+{Marker|Crayon|Glitter!|Rainbow!|Paint bucket|Eraser|star|heart|flower|sun|moon}
+A new page!
+Pick a picture to colour!
+On the fridge!
+Your pictures!
+The fridge is empty. Make a picture and press the heart!
+Put the pieces in the picture!
+Put the pieces in the picture! Tap a piece to turn it.
+You did it! {Pip at the beach|Fizz in the meadow|Kiki in the jungle|Momo on the mountain|Tula at the sea|Under the sea|Good night, Pip|Pip and friends}!
+
+# --- beads and bead pop
+Tap the beads to put them on the string!
+{red|orange|yellow|green|turquoise|blue|purple|pink|white|black|star|heart|flower|moon|fish}
+{star|heart|flower|moon|fish}!
+It is full! Tap the green tick to finish.
+Put on some more beads!
+What a beautiful {bracelet|necklace}!
+{Bracelet|Necklace}
+The jewellery box is empty. Make a necklace!
+Your jewellery box!
+Find the letter {A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z} on the island!
+Find the {star|heart|flower|moon|fish} bead on the island!
+Draw a line along three beads that are the same!
+Tap a bead that has two friends next to it!
+The jar is full! Well done!
+
+# --- Steve's kitchen
+Steve wants {a fish|a chicken leg|a shrimp|crunchy kibble|fresh water}!
+{One|Two|Three|Four|Five} fish, please!
+One {chicken leg|shrimp}, please!
+{Two|Three|Four|Five} {chicken legs|shrimps}, please!
+{Crunchy kibble|Fresh water}, please!
+{One|Two|Three} {fish|chicken leg|shrimp} and one {fish|chicken leg|shrimp}, please!
+{Two|Three} {chicken legs|shrimps} and one {fish|chicken leg|shrimp}, please!
+{One|Two|Three} fish and {two|three} {chicken legs|shrimps}, please!
+One {chicken leg|shrimp} and {two|three} {fish|chicken legs|shrimps}, please!
+{Two|Three} {chicken legs|shrimps} and {two|three} {fish|chicken legs|shrimps}, please!
+That's enough {fish|chicken legs|shrimps}!
+Not that one!
+Yum yum!
+Mmm, thank you!
+That was tasty!
+Now stroke Steve!
+Stroke Steve!
+Purrrr. Steve loves you!
+Steve washes his face.
+Look, Steve is a loaf of bread!
+Steve sits up tall!
+Boing!
+Steve is full and sleepy. Good night, Steve!
+Good morning, Steve!
+Oops, a little extra!
+A little more!
+Hold it to pour!
+
+# --- Pip's market
+{Tula|Kiki|Momo|Fizz|Steve} wants {an apple|a banana|a cookie|a flower|a ball}!
+Not that one.
+That costs one coin.
+That costs {two|three|four|five|six|seven|eight|nine} coins.
+Put the coins in the till!
+Hmm! Something is missing.
+Tap {Tula|Kiki|Momo|Fizz|Steve}!
+Oops! Here you are.
+Thank you!
+The shop is closed.
+You earned {three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen} coins!
+You earned fifteen coins and more!
+Do you want to buy something, or save your coins?
+The balloon costs three coins.
+Steve's cushion costs four coins.
+Pip's hat costs five coins.
+Kiki's bow costs six coins.
+The lights cost eight coins.
+The pinwheel costs ten coins.
+The sailing boat costs fifteen coins.
+Tap again to buy it.
+You need {one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen} more!
+You bought {the balloon|Steve's cushion|Pip's hat|Kiki's bow|the lights|the pinwheel|the sailing boat}!
+Look for it on the island.
+Good saving! Your coins are safe in the jar.
+A new day at the market!

@@ -1,7 +1,7 @@
 # Tellie
 
 Small offline games for young kids (about 2–5) on an iPad, installed as one
-Home Screen web app. Plain static files, no build tools, no dependencies.
+Home Screen web app. Plain static files, no build tools, no dependencies (only the voice is made in CI).
 
 ## Layout
 
@@ -15,7 +15,9 @@ Home Screen web app. Plain static files, no build tools, no dependencies.
   cache-first. Every page registers it with `updateViaCache:'none'`; the picker
   checks for updates on open and on returning to the foreground, reloads when a
   new version takes over, and its parent panel has "Update & reload".
-- `.github/workflows/pages.yml` — deploys `main` to GitHub Pages.
+- `voice/` — the recorded voice: `lines.txt` (every spoken line), `make.py` (records them with Kokoro in CI),
+  `voice.js` (plays them). The recordings themselves are generated, never committed.
+- `.github/workflows/pages.yml` — records the voice, then deploys `main` to GitHub Pages.
 
 ## Rules for every game
 
@@ -60,6 +62,18 @@ The picker shows the jar and, behind its own hold-the-gear gate, a progress page
 for parents. A new game should add stars to the jar and its milestones to that
 page. Per-game settings stay in each game's own key.
 
+## Voice
+
+Games keep calling `say()` / `speechSynthesis`; `voice/voice.js` (the one script every page shares, loaded in the
+head) steps in front of it and plays a recording when there is one. It looks for the whole text, then sentence by
+sentence, then stitches numbers, sums and spelled letters; anything else is spoken by the iPad's own voice.
+**A new or changed spoken line must also go into `voice/lines.txt`**, otherwise it falls back to the iPad voice.
+Texts the player could not find are listed in `tellieVoice.missed` in the console.
+`make.py` holds the voice name, the speed and `FIX`, sounds for words Kokoro gets wrong (it said "Tula" as
+"chuh-LAH"). Clips are cached between CI runs by text, so only new lines are recorded; if recording fails the site
+still deploys, with a warning and the iPad voice. Locally:
+`python3 voice/make.py --models DIR --cache DIR --out voice` (needs `pip install kokoro-onnx lameenc`).
+
 ## Island as the hub
 
 `games/island` is the way into everything. Each other game is hidden somewhere on
@@ -97,6 +111,9 @@ Steve is shy: he lives in a box at `PLACES.g_steve` and wants one treat per visi
 `PLACES.t_<treat>`, carried in the bag as `t_<treat>`). `progress.island.steve.trust` goes 0 hiding, 1 peeking,
 2 beside the box, 3 a friend; only then does his spot open Steve's Kitchen. After a treat he is full until
 the island is opened again, or for two minutes by the clock (also while the app is in the background); then he meows.
+Coins belong to Pip's Market only (`progress.market.coins`), never mixed with stars. What is bought there
+(`WARES` in the game, `progress.market.bought`) is built on the island in the `OWN`/`wares` block. No sales, timers
+or random boxes: spending must never be pushed.
 From about 6 pm to 6 am by the iPad's clock the island fades to a sunset look with
 fireflies, crickets and quieter sounds (parent setting "Evening light": by the
 clock / always day / always evening; `?evening` forces it for testing).

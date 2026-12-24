@@ -6,7 +6,16 @@ const BUILT = !VERSION.startsWith('__');
 
 self.addEventListener('install', e => {
   if (!BUILT) return self.skipWaiting();
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION), rest = [];
+    // The voice recordings are big and named after their content: keep the copy we already have.
+    for (const f of FILES) {
+      const old = /voice-[0-9a-f]+\.bin$/.test(f) && await caches.match(f);
+      if (old) await cache.put(f, old); else rest.push(f);
+    }
+    await cache.addAll(rest);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {

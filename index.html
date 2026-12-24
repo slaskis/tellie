@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#18214a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="voice/voice.js"></script>
 <title>Tellie</title>
 <style>
 :root{color-scheme:dark;--ink:#1d2b36;--orange:#ff8a3d}
@@ -108,7 +109,8 @@ const GAMES=[
   {id:'jigsaw',name:'Pip\'s Jigsaw',icon:'games/jigsaw/icon.png'},
   {id:'beads',name:'Pip\'s Beads',icon:'games/beads/icon.png'},
   {id:'match',name:'Bead Pop',icon:'games/match/icon.png'},
-  {id:'steve',name:'Steve\'s Kitchen',icon:'games/steve/icon.png'}
+  {id:'steve',name:'Steve\'s Kitchen',icon:'games/steve/icon.png'},
+  {id:'market',name:'Pip\'s Market',icon:'games/market/icon.png'}
 ];
 const PROG='tellie-progress';
 function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
@@ -196,6 +198,8 @@ function report(){
   h+=`<h3>Pip's Paint</h3><p>${pt.saved?`${pt.saved} picture${pt.saved>1?'s':''} put on the fridge.`:'No pictures yet.'}</p>`;
   const bz=pr.beads||{},bl=Object.keys(bz.letters||{}).sort(),bs=Object.keys(bz.shapes||{});
   h+=`<h3>Pip's Beads</h3><p>Letter beads found on the island: ${bl.length?bl.join(' '):'none yet'} (${bl.length} of 26). Shape beads: ${bs.length?bs.join(', '):'none yet'}. ${bz.made?`Made ${bz.made} bracelet${bz.made>1?'s':''} and necklace${bz.made>1?'s':''}.`:'Nothing made yet.'}</p>`;
+  const mk=pr.market||{},mb=Object.keys(mk.bought||{});
+  h+=`<h3>Pip's Market</h3><p>${mk.sold?`Served ${mk.sold} customer${mk.sold>1?'s':''} over ${mk.days||0} shop day${mk.days===1?'':'s'}. Earned ${mk.earned||0} coins, spent ${mk.spent||0}, ${mk.coins||0} in the jar.${mb.length?` Bought: ${mb.map(k=>k==='balloon'&&mk.bought[k]>1?mk.bought[k]+' balloons':k).join(', ')}.`:' Nothing bought yet.'}`:'Not played yet.'}</p>`;
   const sv=pr.steve||{},st=((pr.island||{}).steve||{}).trust||0;
   h+=`<h3>Steve's Kitchen</h3><p>${sv.meals?`Fed Steve ${sv.meals} meal${sv.meals>1?'s':''}, stroked him ${sv.pets||0}×, ${sv.naps||0} nap${sv.naps===1?'':'s'}. Most things counted into the bowl: ${sv.most||0}.`:'Not played yet.'}${((pr.island||{}).friends||{}).steve?'':` On the island Steve is still shy: ${Math.min(st,2)} of 3 treats.`}</p>`;
   const mt=pr.match||{};
@@ -223,7 +227,7 @@ resetBtn.addEventListener('click',()=>{
   // Everything earned goes: jar, friends, found games, levels; voice and mode settings stay.
   try{
     localStorage.removeItem(PROG);localStorage.removeItem('tellie-music-tune');
-    for(const k of['tellie-math','tellie-bridge','tellie-memory','tellie-maze','tellie-jigsaw','tellie-match','tellie-steve']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
+    for(const k of['tellie-math','tellie-bridge','tellie-memory','tellie-maze','tellie-jigsaw','tellie-match','tellie-steve','tellie-market']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&'autoIdx' in v){v.autoIdx=0;localStorage.setItem(k,JSON.stringify(v))}}
   }catch(e){}
   armed=false;resetBtn.textContent='Reset progress';document.getElementById('unlock').textContent='Unlock all games';shown=-1;renderTiles();report();showJar();
 });

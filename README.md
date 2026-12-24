@@ -49,6 +49,11 @@ Games:
   to the line. He eats, purrs when stroked with any number of fingers, does a trick, and
   naps after three meals. Grows from one thing to counting two kinds, then remembering.
   A wrong food only makes him turn his head; he is never sick or sad.
+- **Pip's Market** — the child runs a stall: hand over what a friend asks for, put the
+  coins in the till one by one, notice when one is missing. After three customers, spend
+  island coins on something or keep them in a see-through jar for something bigger. What
+  is bought (balloons, a hat for Pip, a cushion for Steve, a boat…) appears on the island.
+  Coins are worth one dot each; later a five-coin with five dots. Coins are not stars.
 - **Pip's Island** — a 3D island (three.js, works offline; a natural wavy coastline, scaled up by `WS` in the code) with beach, jungle,
   meadow, a snowy mountain and a stream from the mountain to the sea (cross it on a
   log, stepping stones or a footbridge; Pip finds the way by himself). Tap anywhere,
@@ -65,7 +70,7 @@ Games:
 
 Pip's Island is the way in. The other games are hidden on the island (Moon's
 lantern, the Counting Bridge's stepping stones over the stream, a picnic blanket of cards, a giant calculator,
-Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel, a jigsaw table, a bead stall, a bead board, a cardboard box with a shy cat who
+Kiki's letter tree, the Music Cave, a maze book in the middle of a hedge maze, a painting easel, a jigsaw table, a bead stall, a bead board, a market stall, a cardboard box with a shy cat who
   needs three treats before he comes along); finding one opens it and adds it to the home
 screen. On the island Pip also makes friends (Tula, Kiki, Momo and Fizz) who follow
 along and cheer in every game. In any game, hold the button in the top-left corner
@@ -86,7 +91,10 @@ See [PROMPT.md](PROMPT.md) for a one-prompt description of the whole thing.
 4. Optional: Settings → Accessibility → **Guided Access**, then triple-click the
    side button inside the app to lock the iPad to it.
 
-The read-aloud voice works offline if an English voice is downloaded
+The voice is recorded when the site is deployed: GitHub Actions reads `voice/lines.txt` aloud
+with Kokoro (an open text-to-speech model) and ships the clips with the app, so it works offline.
+Words that can't be known beforehand, like a child's name, use the iPad's own voice; for that,
+download an English voice
 (Settings → Accessibility → Spoken Content → Voices).
 
 Updates: when online, pages always load fresh; the home screen checks for a new

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<script src="../../voice/voice.js"></script>
+<title>Pip's Market</title>
+<style>
+/* ---- kid kit (shared look, same in every game) ---- */
+:root{--ink:#1d2b36;--orange:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:linear-gradient(#18214a,#3f4b8c);color:#fff}
+#gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.35);z-index:5;display:grid;place-items:center}
+#gear svg{position:absolute;inset:0;width:100%;height:100%}
+.spark{position:fixed;pointer-events:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid rgba(255,255,255,.9);animation:spark .55s ease-out forwards;z-index:9}
+.spark.palm{border-color:rgba(150,150,170,.45)}
+@keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+.burst{position:fixed;pointer-events:none;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:9;animation:burst .8s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+.pip{width:100%;height:100%;overflow:visible}
+.hop{animation:hop .55s ease-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-35%) scale(1.05,.95)}}
+#panel{position:fixed;inset:0;background:rgba(20,40,60,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto;touch-action:pan-y;color:var(--ink)}
+#panel[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:22px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h2{margin:0 0 4px;font-size:26px}
+.card p{margin:0 0 12px;color:#4a5b68;font-size:15px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opts button{text-align:left;border:2px solid #d6e4ee;background:#f6fafd;border-radius:16px;padding:10px 14px;font:inherit;color:inherit;min-height:44px}
+.opts button b{display:block;font-size:16px}.opts button span{font-size:13px;color:#4a5b68}
+.opts button.on{border-color:var(--orange);background:#fff3ea}
+.card label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.card input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange);flex:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;background:#e7eef4;color:var(--ink)}
+.row button.main{background:var(--orange);color:#fff}
+#backBtn{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.45);z-index:5;border:0;padding:0}
+#backBtn svg{position:absolute;inset:0;width:100%;height:100%}
+#friends{display:flex;gap:1.2vmin;align-items:flex-end;pointer-events:none}
+.fr{width:11vmin;height:11vmin}
+.fr svg{width:100%;height:100%;overflow:visible}
+.fr.hop{animation:hop .55s ease-out 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- market ---- */
+#jar{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);color:#2b4a5e;border-radius:30px;padding:8px 22px 8px 14px;font-size:30px;font-weight:800;height:64px}
+#jar svg{width:36px;height:36px;color:#ffd23f}
+html,body{background:#bfe8ff}
+body{background:linear-gradient(#a9ddff 0,#dff4ff 52%,#8fd46a 52%,#74c257)}
+#friends{display:none}
+#scene{position:fixed;left:50%;transform:translateX(-50%);overflow:visible}
+#shelf{position:fixed;left:0;right:0;bottom:max(34px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2vmin;pointer-events:none}
+.good{width:min(16.5vmin,124px);height:min(16.5vmin,124px);background:#fff8ee;border-radius:3.4vmin;box-shadow:0 .9vmin 0 rgba(60,70,10,.28);display:grid;place-items:center;pointer-events:auto}
+.good svg{width:84%;height:84%;pointer-events:none;overflow:visible}
+.held>*{opacity:.2}
+.wig{animation:wig .5s 2}
+@keyframes wig{25%{transform:rotate(-9deg) scale(1.08)}75%{transform:rotate(9deg) scale(1.08)}}
+.fly{position:fixed;width:var(--w);height:var(--w);transform:translate(-50%,-50%);pointer-events:none;z-index:9}
+.fly svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 .8vmin .5vmin rgba(0,0,0,.22))}
+.fly.go{transition:left .36s ease-in,top .36s cubic-bezier(.4,-.5,.8,1)}
+#cust{transition:transform .7s cubic-bezier(.4,0,.3,1)}
+#slots .need{animation:need 1s infinite}
+@keyframes need{50%{stroke-width:6;stroke:#ffd43b}}
+#shop{position:fixed;inset:0;z-index:5;background:linear-gradient(#36407f,#6a5a9c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:max(86px,12vmin) 3vmin max(40px,env(safe-area-inset-bottom))}
+#shop[hidden]{display:none}
+#cards{display:flex;gap:3vmin;justify-content:center}
+.card2{width:min(27vmin,220px);background:#fff8ee;border-radius:4vmin;border:0;box-shadow:0 1vmin 0 rgba(0,0,0,.28);padding:1.6vmin 1.2vmin;display:flex;flex-direction:column;align-items:center;gap:1vmin;position:relative;transition:transform .2s}
+.card2>svg{width:72%;aspect-ratio:1;overflow:visible}
+.card2.on{transform:scale(1.07);outline:1vmin solid #ffd43b}
+.card2 .buy{position:absolute;right:-2vmin;top:-2vmin;width:10vmin;height:10vmin;max-width:84px;max-height:84px;border-radius:50%;background:#3bb273;display:none;place-items:center;box-shadow:0 .7vmin 0 #24834f;animation:pulse 1s infinite}
+.card2.on.can .buy{display:grid}.card2 .buy svg{width:62%}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.price{display:flex;flex-wrap:wrap;justify-content:center;gap:.4vmin 1.5%;width:96%}
+.price svg{width:18%;display:block}
+.bottom{display:flex;align-items:center;gap:4vmin}
+#jarBig{width:min(34vmin,280px);height:min(34vmin,280px)}
+#save{width:min(22vmin,180px);height:min(17vmin,140px);border-radius:4vmin;border:0;background:#3bb273;box-shadow:0 1vmin 0 #24834f;display:grid;place-items:center}
+#save svg{width:80%;height:80%}
+#save.wig{animation:wig .5s 2}
+@media (orientation:portrait) and (max-width:620px){#cards{gap:2vmin}.card2{width:30vmin}#jarBig{width:44vmin;height:44vmin}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 100 100"><polygon points="50,4 62.9,32.2 93.7,35.8 70.9,56.8 77,87.2 50,72 23,87.2 29.1,56.8 6.3,35.8 37.1,32.2" fill="currentColor" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+<svg id="scene" viewBox="0 0 660 440" aria-label="market stall"></svg>
+<div id="shelf"></div>
+<div id="shop" hidden><div id="cards"></div><div class="bottom"><svg id="jarBig" viewBox="0 0 240 240"></svg><button id="save" aria-label="keep the coins and go on"></button></div></div>
+<div id="jar"><svg viewBox="0 0 100 100"><use href="#star"/></svg><span id="score">0</span></div>
+<div id="friends"></div>
+<div id="gear" aria-label="Parent settings (hold)">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#2b4a5e"/>
+    <g fill="#2b4a5e"><rect x="28" y="12" width="8" height="9" rx="2"/><rect x="28" y="43" width="8" height="9" rx="2"/><rect x="12" y="28" width="9" height="8" rx="2"/><rect x="43" y="28" width="9" height="8" rx="2"/>
+    <rect x="28" y="12" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="43" width="8" height="9" rx="2" transform="rotate(45 32 32)"/><rect x="12" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="43" y="28" width="9" height="8" rx="2" transform="rotate(45 32 32)"/></g>
+    <circle cx="32" cy="32" r="5" fill="#fff"/>
+    <circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>
+</div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <h2>Parent settings</h2>
+    <p>Hand over what the friend asks for, then put the coins in the till one by one. After three customers the shop closes, and your child decides: spend some coins, or keep them in the jar for something bigger. Coins are not stars: they get spent. Nothing is ever on sale or running out, and what they buy appears on Pip's Island.</p>
+    <div class="opts" id="levels"></div>
+    <label><input type="checkbox" id="short"> Friends sometimes hand over one coin too few</label>
+    <label><input type="checkbox" id="voice"> Read out loud</label>
+    <div class="row"><button id="home">All games</button><button id="close" class="main">Back to game</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ================= kid kit (same in every game) =================
+const panel=document.getElementById('panel');
+const STORE='tellie-market';
+const S={level:'auto',autoIdx:0,daysAt:0,short:true,voice:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+// Shared progress across all Tellie games: the star jar and per-game milestones.
+const PROG='tellie-progress';
+function loadProg(){try{return JSON.parse(localStorage.getItem(PROG)||'{}')||{}}catch(e){return{}}}
+function saveProg(f){const pr=loadProg();f(pr);try{localStorage.setItem(PROG,JSON.stringify(pr))}catch(e){}return pr}
+let jar=loadProg().stars||0;
+function addStars(n){jar=saveProg(pr=>{pr.stars=(pr.stars||0)+n}).stars;const el=document.getElementById('score');if(el)el.textContent=jar}
+// Friends Pip meets on the island. Once met, they cheer in every game (hop() makes them jump).
+const FRIENDS={
+  tula:{name:'Tula',vb:'-70 -96 156 106',svg:'<ellipse cx="-34" cy="-6" rx="14" ry="9" fill="#7bc96f"/><ellipse cx="28" cy="-6" rx="14" ry="9" fill="#7bc96f"/><circle cx="56" cy="-44" r="24" fill="#9be08a"/><ellipse cx="62" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="64" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="46" cy="-50" rx="7" ry="8" fill="#fff"/><ellipse cx="48" cy="-49" rx="3.5" ry="4.5" fill="#22313c"/><ellipse cx="70" cy="-38" rx="5" ry="3" fill="#ff8fa0"/><path d="M50 -36 Q58 -30 66 -36" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-62 -14 Q-60 -82 0 -84 Q60 -82 62 -14Z" fill="#2fb48f"/><path d="M-62 -14 H62" stroke="#1f8a6c" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#7fe0c0" stroke-width="4"><path d="M-14 -66 L0 -74 L14 -66 L14 -50 L0 -42 L-14 -50Z"/><path d="M-14 -50 L-30 -42 L-30 -24 M14 -50 L30 -42 L30 -24 M-14 -66 L-32 -64 M14 -66 L32 -64"/></g><g transform="translate(54 -68)"><circle cx="-7" r="5" fill="#ff8fb1"/><circle cx="7" r="5" fill="#ff8fb1"/><circle cy="-7" r="5" fill="#ff8fb1"/><circle cy="7" r="5" fill="#ff8fb1"/><circle r="4" fill="#ffd43b"/></g>'},
+  kiki:{name:'Kiki',vb:'-58 -130 116 140',svg:'<path d="M-6 -4 V6 M10 -4 V6" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/><path d="M-26 -40 Q-40 0 -10 8 Q-30 -10 -26 -40Z" fill="#4dabf7"/><ellipse cx="2" cy="-48" rx="34" ry="44" fill="#ff5c8a"/><ellipse cx="8" cy="-36" rx="20" ry="26" fill="#ffd43b"/><path d="M-28 -60 Q-52 -30 -30 -6 Q-18 -30 -28 -60Z" fill="#4dabf7"/><path d="M-6 -88 Q-16 -116 -2 -122 Q0 -104 4 -92Z" fill="#ffd43b"/><path d="M4 -90 Q6 -122 20 -124 Q14 -104 12 -90Z" fill="#51cf66"/><path d="M-12 -84 Q-32 -104 -22 -114 Q-14 -96 -6 -88Z" fill="#4dabf7"/><ellipse cx="-4" cy="-66" rx="10" ry="11" fill="#fff"/><ellipse cx="18" cy="-68" rx="10" ry="11" fill="#fff"/><ellipse cx="-2" cy="-65" rx="5" ry="6" fill="#22313c"/><ellipse cx="20" cy="-67" rx="5" ry="6" fill="#22313c"/><path d="M30 -60 Q50 -58 44 -40 Q38 -50 28 -50Z" fill="#ff922b"/><ellipse cx="-12" cy="-52" rx="6" ry="4" fill="#ffd1dc"/>'},
+  momo:{name:'Momo',vb:'-56 -136 112 146',svg:'<ellipse cx="-14" cy="-96" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(-12 -14 -96)"/><ellipse cx="-14" cy="-96" rx="5" ry="24" fill="#ffc9d6" transform="rotate(-12 -14 -96)"/><ellipse cx="16" cy="-98" rx="11" ry="34" fill="#f1f3f5" stroke="#b5c3d4" stroke-width="3" transform="rotate(10 16 -98)"/><ellipse cx="16" cy="-98" rx="5" ry="24" fill="#ffc9d6" transform="rotate(10 16 -98)"/><ellipse cx="-18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="18" cy="-6" rx="16" ry="10" fill="#e9ecef" stroke="#b5c3d4" stroke-width="3"/><path d="M-40 -44 Q-44 -76 -20 -78 Q0 -90 20 -78 Q44 -76 40 -44 Q46 -14 22 -8 Q0 -2 -22 -8 Q-46 -14 -40 -44Z" fill="#f8f9fa" stroke="#b5c3d4" stroke-width="3"/><ellipse cx="-10" cy="-56" rx="7" ry="8" fill="#22313c"/><ellipse cx="12" cy="-56" rx="7" ry="8" fill="#22313c"/><circle cx="-8" cy="-59" r="2.5" fill="#fff"/><circle cx="14" cy="-59" r="2.5" fill="#fff"/><ellipse cx="1" cy="-46" rx="5" ry="3.5" fill="#ff8fa0"/><path d="M-6 -40 Q1 -34 8 -40" stroke="#22313c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-24" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><ellipse cx="26" cy="-44" rx="7" ry="4" fill="#a5d8ff"/><circle cx="-38" cy="-26" r="11" fill="#74c0fc"/><circle cx="38" cy="-26" r="11" fill="#74c0fc"/><polygon points="38,-58 42,-48 52,-47 44,-41 47,-31 38,-36 29,-31 32,-41 24,-47 34,-48" fill="#ffd43b"/>'},
+  fizz:{name:'Fizz',vb:'-74 -132 170 140',svg:'<g transform="scale(-1 1)"><g transform="translate(-14 -86) rotate(-28)"><path d="M0 0 Q-10 -34 -34 -30 Q-26 -18 -30 -6 Q-16 -8 0 6Z" fill="#d0bfff" stroke="#f06595" stroke-width="3" stroke-linejoin="round"/></g> <path d="M-26 -46 Q-66 -34 -84 -60 Q-70 -14 -20 -16Z" fill="#5c9dff"/> <g fill="#f06595"><path d="M-84 -60 L-92 -76 L-74 -66Z"/><path d="M-44 -60 L-52 -76 L-34 -72Z"/><path d="M-34 -80 L-32 -98 L-20 -86Z"/><path d="M-44 -38 L-58 -48 L-42 -52Z"/></g> <ellipse cx="-16" cy="-7" rx="17" ry="10" fill="#3b6fd1"/><ellipse cx="18" cy="-7" rx="17" ry="10" fill="#3b6fd1"/> <ellipse cy="-48" rx="42" ry="42" fill="#5c9dff"/><ellipse cx="10" cy="-38" rx="24" ry="26" fill="#dbeaff"/> <path d="M-6 -50 Q10 -45 26 -50 M-6 -38 Q10 -33 26 -38 M-6 -26 Q10 -21 26 -26" stroke="#3b6fd1" stroke-opacity=".35" stroke-width="2.5" fill="none"/> <ellipse cx="28" cy="-50" rx="9" ry="6" fill="#4a86e8"/> <ellipse cx="14" cy="-86" rx="32" ry="28" fill="#5c9dff"/><ellipse cx="38" cy="-80" rx="20" ry="15" fill="#5c9dff"/> <g fill="#f06595"><path d="M-2 -108 L2 -126 L10 -110Z"/><path d="M16 -112 L24 -128 L28 -110Z"/></g> <ellipse cx="6" cy="-90" rx="9" ry="10" fill="#fff"/><ellipse cx="26" cy="-92" rx="9" ry="10" fill="#fff"/> <ellipse cx="8.5" cy="-89" rx="4.5" ry="5.5" fill="#22313c"/><ellipse cx="28.5" cy="-91" rx="4.5" ry="5.5" fill="#22313c"/> <circle cx="50" cy="-85" r="2.4" fill="#2f5bb0"/><ellipse cx="14" cy="-75" rx="6" ry="4" fill="#ff8fa0" opacity=".7"/> <path d="M33 -74 Q40 -66 47 -74" stroke="#22313c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'},
+  steve:{name:'Steve',vb:'-52 -116 116 126',svg:'<path d="M22 -4 Q62 4 58 -36 Q55 -49 44 -43 Q48 -16 20 -20Z" fill="#c6c6c2"/><path d="M47 -23 L55 -24 M38 -12 L42 -6 M47 -36 L55 -38" stroke="#3f4248" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-30" rx="33" ry="34" fill="#8a8c91"/><path d="M-31 -42 L-21 -38 M31 -42 L21 -38 M33 -29 L22 -27 M-30 -17 L-21 -17 M30 -17 L21 -17" stroke="#3f4248" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M-32 -30 L-21 -28" stroke="#fffdf8" stroke-width="4.5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-25" rx="19" ry="25" fill="#fffdf8"/><ellipse cx="-14" cy="0" rx="13" ry="8" fill="#fffdf8" stroke="#d3cdc2" stroke-width="1.5"/><ellipse cx="14" cy="0" rx="13" ry="8" fill="#fffdf8" stroke="#d3cdc2" stroke-width="1.5"/><path d="M-36 -80 L-34 -111 L-8 -99Z" fill="#8a8c91" stroke="#8a8c91" stroke-width="4" stroke-linejoin="round"/><path d="M36 -80 L34 -111 L8 -99Z" fill="#8a8c91" stroke="#8a8c91" stroke-width="4" stroke-linejoin="round"/><path d="M-31 -88 L-30 -103 L-16 -97Z" fill="#e9b9bd"/><path d="M31 -88 L30 -103 L16 -97Z" fill="#e9b9bd"/><ellipse cx="0" cy="-76" rx="39" ry="31" fill="#8a8c91"/><path d="M0 -104 V-96 M-8 -103 L-6 -95 M8 -103 L6 -95 M-37 -76 L-30 -76 M-36 -67 L-29 -69 M37 -76 L30 -76 M36 -67 L29 -69" stroke="#3f4248" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M0 -93 Q4 -83 8 -75 Q24 -72 25 -61 Q18 -46 0 -45.5 Q-18 -46 -25 -61 Q-24 -72 -8 -75 Q-4 -83 0 -93Z" fill="#fffdf8"/><circle cx="-16" cy="-79" r="9.5" fill="#d8cf52" stroke="#3f4248" stroke-width="2"/><circle cx="16" cy="-79" r="9.5" fill="#d8cf52" stroke="#3f4248" stroke-width="2"/><ellipse cx="-15" cy="-79" rx="5.5" ry="7" fill="#1d2023"/><ellipse cx="15" cy="-79" rx="5.5" ry="7" fill="#1d2023"/><circle cx="-13" cy="-82" r="2" fill="#fff"/><circle cx="17" cy="-82" r="2" fill="#fff"/><path d="M-5 -69 H5 L0 -64Z" fill="#f08f96"/><path d="M-9 -57 Q-4 -59 0 -59 Q4 -59 9 -57 M0 -64 V-59" stroke="#3f4248" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M-27 -63 L-47 -67 M-27 -59 L-46 -55 M27 -63 L47 -67 M27 -59 L46 -55" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round"/>'}
+};
+function friendsMet(){const f=((loadProg().island||{}).friends)||{};return Object.keys(FRIENDS).filter(k=>f[k]).sort((a,b)=>f[a]-f[b])}
+const friendSVG=k=>`<svg viewBox="${FRIENDS[k].vb}" aria-hidden="true">${FRIENDS[k].svg}</svg>`;
+function renderFriends(){const el=document.getElementById('friends');if(el)el.innerHTML=friendsMet().map(k=>`<div class="fr" data-f="${k}">${friendSVG(k)}</div>`).join('')}
+function cheer(){document.querySelectorAll('#friends .fr').forEach((f,i)=>{f.classList.remove('hop');void f.offsetWidth;setTimeout(()=>f.classList.add('hop'),i*90)})}
+
+let ac=null;
+function audio(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+}
+function tone(f,dur,type,vol,to,delay){
+  if(!ac)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+}
+const sfx={
+  pop(){tone(700+Math.random()*400,.06,'sine',.04)},
+  good(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.13,null,i*.08))},
+  soft(){tone(330,.25,'sine',.1,260)},
+  whoosh(){tone(600,.4,'sine',.07,1400)}
+};
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&/samantha|ava|allison|nicky/i.test(v.name))||vs.find(v=>/^en[-_]/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function say(text,queue){
+  if(!S.voice)return;
+  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-US';u.rate=.9;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+function sparkle(x,y,palm){const d=document.createElement('div');d.className='spark'+(palm?' palm':'');d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),600)}
+function burst(x,y,n){
+  for(let i=0;i<(n||12);i++){const a=i/(n||12)*Math.PI*2,r=90+Math.random()*80,d=document.createElement('div');d.className='burst';
+    d.innerHTML='<svg viewBox="0 0 100 100" style="width:100%;height:100%;color:'+(i%2?'#ffd23f':'#ff8fb1')+'"><use href="#star"/></svg>';
+    d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');
+    document.body.appendChild(d);setTimeout(()=>d.remove(),850)}
+}
+// One action per burst of fingers; palms and edge-resting thumbs ignored.
+let lastAct=0;
+// opts.chords: every finger counts (music); opts.quiet: no pop sound.
+function onKidPress(handler,opts){
+  opts=opts||{};
+  document.addEventListener('pointerdown',e=>{
+    if(!panel.hidden||e.target.closest('#gear,#backBtn'))return;
+    e.preventDefault();audio();
+    const size=Math.max(e.width||0,e.height||0);
+    const edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98;
+    const palm=size>110||edge;
+    sparkle(e.clientX,e.clientY,palm);
+    if(palm)return;
+    if(!opts.quiet)sfx.pop();
+    const now=performance.now();if(!opts.chords){if(now-lastAct<180)return;lastAct=now}
+    handler(e);
+  },{passive:false});
+}
+for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(panel.hidden)e.preventDefault()},{passive:false});
+// Parent gate: hold the gear 1.5 s.
+const gear=document.getElementById('gear'),ring=gear.querySelector('.ring');let gateRaf=null;
+gear.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+  const tick=()=>{const k=(performance.now()-t0)/1500;ring.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+    if(k>=1){stopGate();openPanel()}else gateRaf=requestAnimationFrame(tick)};gateRaf=requestAnimationFrame(tick)});
+function stopGate(){if(gateRaf)cancelAnimationFrame(gateRaf);gateRaf=null;ring.style.strokeDashoffset=188.5}
+for(const ev of['pointerup','pointercancel','pointerleave'])gear.addEventListener(ev,stopGate);
+function openPanel(){try{speechSynthesis.cancel()}catch(e){}syncPanel();panel.hidden=false}
+document.getElementById('home').addEventListener('pointerup',()=>{try{speechSynthesis.cancel()}catch(e){}location.href='../../'});
+const pip=document.getElementById('pip');
+function hop(){if(pip){pip.classList.remove('hop');void pip.getBoundingClientRect();pip.classList.add('hop')}cheer()}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+renderFriends();
+// Back to the island (or home): hold 0.8 s so a stray palm doesn't leave the game.
+const FROM=(()=>{try{return sessionStorage.getItem('tellie-from')}catch(e){return null}})();
+if(typeof NO_BACK==='undefined'){
+  const toIsland=FROM==='island',b=document.createElement('button');b.id='backBtn';b.setAttribute('aria-label',toIsland?'back to the island':'home');
+  b.innerHTML=`<svg viewBox="0 0 64 64">${toIsland
+    ?'<ellipse cx="32" cy="46" rx="20" ry="6" fill="#f2d49b"/><path d="M30 46 Q30 32 35 22" stroke="#a0703d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M35 22 Q24 16 18 24 Q26 21 35 24Z M35 22 Q46 14 50 22 Q42 20 35 24Z M35 22 Q33 12 26 12 Q32 16 34 23Z" fill="#3fb34f"/>'
+    :'<path d="M18 32 L32 19 L46 32 V46 H18Z" fill="#2b4a5e"/><rect x="28" y="36" width="8" height="10" fill="#fff"/>'}<circle class="ring" cx="32" cy="32" r="30" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 32 32)"/></svg>`;
+  document.body.appendChild(b);
+  const r=b.querySelector('.ring');let raf=null;
+  const stopB=()=>{if(raf)cancelAnimationFrame(raf);raf=null;r.style.strokeDashoffset=188.5};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();const t0=performance.now();
+    const tick=()=>{const k=(performance.now()-t0)/800;r.style.strokeDashoffset=188.5*(1-Math.min(1,k));
+      if(k>=1){stopB();try{speechSynthesis.cancel()}catch(e){}location.href=toIsland?'../island/':'../../'}else raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stopB);
+}
+// ================= Pip's market =================
+const $=id=>document.getElementById(id);
+const LEVELS=[{id:'auto',name:'Grow with me',desc:'Starts with one to three coins. Goes up after every three shop days.'},
+  {id:'0',name:'Up to three coins',desc:'Every coin is worth one'},{id:'1',name:'Up to five coins',desc:'Every coin is worth one'},{id:'2',name:'The five-coin',desc:'One big coin with five dots, plus small ones'}];
+const level=()=>S.level==='auto'?Math.min(S.autoIdx||0,2):+S.level;
+const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
+const Cap=s=>s[0].toUpperCase()+s.slice(1),coinsTxt=n=>NUM[n]+(n===1?' coin':' coins');
+const CUSTOMERS=3;
+
+// ---------- pictures ----------
+// A coin shows its worth: one dot is worth one, five dots are worth five.
+const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`;
+const COIN={1:`<circle cx="30" cy="30" r="25" fill="#ffd43b" stroke="#d9930d" stroke-width="4"/><circle cx="30" cy="30" r="17.5" fill="none" stroke="#f0b429" stroke-width="3"/><g fill="#a86a00">${dot(30,30,6)}</g>`,
+  5:`<circle cx="30" cy="30" r="29" fill="#c9b8ff" stroke="#6f4fd0" stroke-width="4"/><g fill="#5535b5">${dot(20,20,5)+dot(40,20,5)+dot(30,30,5)+dot(20,40,5)+dot(40,40,5)}</g>`,
+  0:'<circle cx="30" cy="30" r="24" fill="rgba(120,110,90,.12)" stroke="#b9ab90" stroke-width="4" stroke-dasharray="8 7"/>'};
+const svg60=(s,x,y,w)=>x===undefined?`<svg viewBox="0 0 60 60">${s}</svg>`:`<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 60 60" overflow="visible">${s}</svg>`;
+const GOODS={
+  apple:{a:'an apple',svg:'<path d="M30 17 Q17 8 10 21 Q5 39 20 53 Q27 56 30 52 Q33 56 40 53 Q55 39 50 21 Q43 8 30 17Z" fill="#f03e3e" stroke="#c92a2a" stroke-width="2"/><path d="M30 17 Q29 9 33 4" stroke="#7a4a1f" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M33 11 Q41 3 47 9 Q41 16 33 11Z" fill="#51cf66"/><path d="M16 24 Q14 31 17 37" stroke="#ff8787" stroke-width="4" fill="none" stroke-linecap="round"/>'},
+  banana:{a:'a banana',svg:'<path d="M12 10 Q10 41 45 49 L53 46 Q54 41 49 41 Q24 35 19 9 Z" fill="#ffd43b" stroke="#e0a100" stroke-width="2" stroke-linejoin="round"/><path d="M12 10 L11 4 H18 L19 9Z" fill="#8a6a2b"/><path d="M16 14 Q19 36 46 45" fill="none" stroke="#f0b429" stroke-width="2.5"/>'},
+  cookie:{a:'a cookie',svg:'<circle cx="30" cy="30" r="25" fill="#d99a55" stroke="#a9682a" stroke-width="2.5"/><g fill="#5c3317"><circle cx="21" cy="21" r="4.4"/><circle cx="38" cy="18" r="3.8"/><circle cx="41" cy="35" r="4.6"/><circle cx="26" cy="38" r="4"/><circle cx="14" cy="34" r="3"/><circle cx="31" cy="28" r="2.8"/></g>'},
+  flower:{a:'a flower',svg:'<path d="M30 30 V57" stroke="#2f9e44" stroke-width="4" stroke-linecap="round"/><path d="M30 49 Q40 38 48 43 Q42 54 30 51Z" fill="#40c057"/><g fill="#f783ac" stroke="#e64980" stroke-width="1.5">'+[0,72,144,216,288].map(a=>`<circle cx="${(30+Math.sin(a/57.3)*12).toFixed(1)}" cy="${(21-Math.cos(a/57.3)*12).toFixed(1)}" r="8.5"/>`).join('')+'</g><circle cx="30" cy="21" r="7" fill="#ffd43b"/>'},
+  ball:{a:'a ball',svg:'<circle cx="30" cy="30" r="25" fill="#fff" stroke="#adb5bd" stroke-width="2"/><path d="M30 5 A25 25 0 0 1 51.6 17.5 L30 30Z" fill="#ff6b6b"/><path d="M51.6 42.5 A25 25 0 0 1 30 55 L30 30Z" fill="#4dabf7"/><path d="M8.4 42.5 A25 25 0 0 1 8.4 17.5 L30 30Z" fill="#ffd43b"/><circle cx="30" cy="30" r="5" fill="#fff" stroke="#adb5bd" stroke-width="2"/>'}};
+// Things to buy. They show up on the island (see WARES there). The balloon can be bought again, in a new color.
+const BALLOONS=['#ff6b6b','#4dabf7','#ffd43b','#69db7c','#da77f2','#ffa94d'];
+const WARES=[
+  {id:'balloon',a:'the balloon',p:3,svg:n=>`<path d="M30 40 Q36 48 28 59" stroke="#868e96" stroke-width="2" fill="none"/><ellipse cx="30" cy="21" rx="16" ry="19" fill="${BALLOONS[n%6]}"/><path d="M26 41 h8 l-4 -4z" fill="${BALLOONS[n%6]}"/><ellipse cx="24" cy="14" rx="4" ry="6" fill="#fff" opacity=".6"/>`},
+  {id:'cushion',a:'Steve’s cushion',p:4,svg:()=>'<path d="M6 33 Q3 21 14 21 Q30 16 46 21 Q57 21 54 33 Q58 48 46 46 Q30 51 14 46 Q2 48 6 33Z" fill="#845ef7" stroke="#5f3dc4" stroke-width="2"/><path d="M12 28 Q30 23 48 28" stroke="#b197fc" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M22 36 Q30 29 38 36 Q30 43 22 36Z M37 36 l7 -5 v10z" fill="#fff"/>'},
+  {id:'hat',a:'Pip’s hat',p:5,svg:()=>'<path d="M30 5 L48 50 Q30 58 12 50Z" fill="#4dabf7" stroke="#1c7ed6" stroke-width="2" stroke-linejoin="round"/><path d="M23.5 21 Q30 24 36.5 21 M17.5 36 Q30 42 42.5 36" stroke="#ffd43b" stroke-width="5" fill="none"/><circle cx="30" cy="6" r="6" fill="#ff6b6b"/>'},
+  {id:'bow',a:'Kiki’s bow',p:6,svg:()=>'<path d="M30 30 L8 14 Q3 30 8 46Z M30 30 L52 14 Q57 30 52 46Z" fill="#ff6b6b" stroke="#c92a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 24 L22 29 M12 37 L22 32 M48 24 L38 29 M48 37 L38 32" stroke="#ffa8a8" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="30" r="7.5" fill="#ff8787" stroke="#c92a2a" stroke-width="2.5"/>'},
+  {id:'lights',a:'the lights',p:8,svg:()=>'<path d="M3 14 Q30 34 57 14" stroke="#495057" stroke-width="2.5" fill="none"/>'+[[9,18,'#ffd43b'],[22,25,'#ff8787'],[38,25,'#74c0fc'],[51,18,'#8ce99a']].map(([x,y,c])=>`<path d="M${x} ${y} v4" stroke="#495057" stroke-width="2.5"/><circle cx="${x}" cy="${y+14}" r="13" fill="${c}" opacity=".3"/><ellipse cx="${x}" cy="${y+12}" rx="7" ry="9" fill="${c}"/>`).join('')},
+  {id:'pinwheel',a:'the pinwheel',p:10,svg:()=>'<path d="M30 24 V59" stroke="#a0703d" stroke-width="4" stroke-linecap="round"/>'+['#ff6b6b','#ffd43b','#51cf66','#4dabf7'].map((c,i)=>`<path d="M30 24 L30 3 Q46 6 44 20Z" fill="${c}" transform="rotate(${i*90} 30 24)"/>`).join('')+'<circle cx="30" cy="24" r="4" fill="#fff" stroke="#868e96" stroke-width="1.5"/>'},
+  {id:'boat',a:'the sailing boat',p:15,svg:()=>'<path d="M31 5 V42" stroke="#7a5236" stroke-width="3"/><path d="M34 7 Q54 22 52 38 H34Z" fill="#fff" stroke="#ced4da" stroke-width="1.5"/><path d="M28 13 L12 38 H28Z" fill="#ff8787"/><path d="M6 42 H56 Q51 55 42 55 H19 Q10 55 6 42Z" fill="#e8590c"/><path d="M2 57 Q9 52 16 57 T30 57 T44 57 T58 57" stroke="#4dabf7" stroke-width="3" fill="none" stroke-linecap="round"/>'}];
+
+// ---------- the stall ----------
+const scene=$('scene');
+scene.innerHTML=`<ellipse cx="330" cy="428" rx="330" ry="16" fill="rgba(40,70,20,.18)"/>
+ <rect x="24" y="40" width="16" height="380" rx="6" fill="#a0703d"/><rect x="620" y="40" width="16" height="380" rx="6" fill="#a0703d"/>
+ <g id="cust"></g>
+ <g id="bubble" opacity="0"><circle cx="262" cy="196" r="8" fill="#fff"/><circle cx="284" cy="178" r="13" fill="#fff"/><rect x="296" y="98" width="186" height="116" rx="36" fill="#fff"/><g id="want"></g></g>
+ <rect x="8" y="292" width="644" height="26" rx="10" fill="#c98d54"/><path d="M22 316 H638 V420 Q638 426 632 426 H28 Q22 426 22 420Z" fill="#b37a43"/><path d="M22 352 H638 M22 388 H638" stroke="#9c6735" stroke-width="3"/>
+ <g>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M${10+i*80} 14 H${90+i*80} V62 A40 26 0 0 1 ${10+i*80} 62Z" fill="${i%2?'#fff':'#ff6b6b'}"/>`).join('')}<rect x="4" y="4" width="652" height="16" rx="8" fill="#e03131"/></g>
+ <g id="till"><rect x="486" y="236" width="138" height="66" rx="12" fill="#12b886" stroke="#0b7f5c" stroke-width="3"/><rect x="494" y="180" width="122" height="62" rx="12" fill="#e6fcf5" stroke="#0b7f5c" stroke-width="3"/><g id="slots"></g>
+  <rect x="520" y="262" width="70" height="10" rx="5" fill="#0b5c43"/></g>
+ <g id="coins"></g>`;
+$('shelf').innerHTML=Object.keys(GOODS).map(k=>`<div class="good" data-g="${k}">${svg60(GOODS[k].svg)}</div>`).join('');
+const TILL=[555,250],HAND=[165,262];
+
+// ---------- state ----------
+let state='idle',who='',want='',price=0,inTill=0,onTable=[],served=0,today=0,short=false,idle=0,run=0,primed=false,lastWho='',lastWant='',sel='';
+const M=()=>loadProg().market||{};
+const mSave=f=>saveProg(p=>{const m=p.market=p.market||{coins:0};m.bought=m.bought||{};f(m)});
+const split=n=>{const a=[];if(level()===2)while(n>=5){a.push(5);n-=5}while(n-->0)a.push(1);return a};
+
+function drawWant(){
+  const list=split(price),w=list.length>4?28:34,tot=list.reduce((a,v)=>a+(v===5?w+8:w)+3,-3);let x=389-tot/2,h=svg60(GOODS[want].svg,361,106,54);
+  for(const v of list){const s=v===5?w+8:w;h+=svg60(COIN[v],x,184-s/2,s);x+=s+3}
+  $('want').innerHTML=h}
+function drawSlots(){let h='';const rows=Math.ceil(price/5);for(let i=0;i<price;i++){const r=Math.floor(i/5),n=Math.min(5,price-r*5),x=555+((i%5)-(n-1)/2)*22,y=rows>1?199+r*24:211;
+    h+=i<inTill?`<circle cx="${x}" cy="${y}" r="9" fill="#ffd43b" stroke="#d9930d" stroke-width="2.5"/>`:`<circle class="${state==='missing'?'need':''}" cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#8bbfae" stroke-width="2.5"/>`}
+  $('slots').innerHTML=h}
+function drawCoins(){$('coins').innerHTML=onTable.map(c=>c.gone?'':`<g data-c="${c.i}">${svg60(COIN[c.v],c.x-c.s/2,c.y-c.s/2,c.s)}<circle cx="${c.x}" cy="${c.y}" r="${c.s*.62}" fill="transparent"/></g>`).join('')}
+function layCoins(list){const n=list.length,step=Math.min(72,400/n);onTable=onTable.filter(c=>!c.gone);const b=onTable.length;list.forEach((v,i)=>onTable.push({i:b+i+Math.random(),v,s:v===5?74:60,x:250+(i-(n-1)/2)*step,y:352+(i%2)*14,gone:false}));drawCoins()}
+const bubble=on=>$('bubble').setAttribute('opacity',on?1:0);
+const cust=x=>$('cust').style.transform=`translateX(${x}px)`;
+
+// ---------- a customer: wants something, gets it, pays ----------
+async function nextCustomer(){
+  const r=run,pool=friendsMet().length>1?friendsMet():Object.keys(FRIENDS).filter(k=>k!=='steve');state='wait';bubble(false);onTable=[];drawCoins();price=0;inTill=0;drawSlots();
+  do who=pool[rnd(0,pool.length-1)];while(who===lastWho&&pool.length>1);lastWho=who;
+  do want=Object.keys(GOODS)[rnd(0,4)];while(want===lastWant);lastWant=want;
+  const L=level();price=L===0?rnd(1,3):L===1?rnd(2,5):rnd(5,9);
+  short=S.short!==false&&price>1&&(L>0||(M().days||0)>0)&&Math.random()<.28;
+  const F=FRIENDS[who],[,,vw,vh]=F.vb.split(' ').map(Number),hh=who==='tula'?130:195,ww=hh*vw/vh;
+  const c=$('cust');c.style.transition='none';cust(-330);c.innerHTML=`<svg x="${165-ww/2}" y="${304-hh}" width="${ww}" height="${hh}" viewBox="${F.vb}" overflow="visible">${F.svg}</svg><g id="got"></g>`;
+  void c.getBoundingClientRect();c.style.transition='';cust(0);await wait(750);if(r!==run)return;
+  state='sell';idle=0;drawWant();drawSlots();bubble(true);tone(660,.1,'sine',.08,880);askLine()}
+function askLine(){say(FRIENDS[who].name+' wants '+GOODS[want].a+'!')}
+async function sold(){
+  const r=run;state='wait';$('got').innerHTML=svg60(GOODS[want].svg,HAND[0]+18,HAND[1]-46,66);sfx.pop();say('That costs '+coinsTxt(price)+'.');
+  await wait(1500);if(r!==run)return;layCoins(split(price).slice(0,short?-1:undefined));coinClink();
+  state='pay';idle=0;await wait(700);if(r===run&&state==='pay'&&!inTill)say('Put the coins in the till!')}
+const coinClink=()=>{tone(1900,.07,'triangle',.07);tone(2600,.16,'triangle',.05,null,.05)};
+function coinIn(c){
+  if(state!=='pay')return;inTill+=c.v;idle=0;drawSlots();coinClink();say(Cap(NUM[inTill])+'!');
+  const [x,y]=toScreen(...TILL);burst(x,y,4);
+  if(onTable.some(c=>!c.gone))return;
+  if(inTill<price){state='missing';drawSlots();setTimeout(()=>{if(state==='missing')say('Hmm! Something is missing. Tap '+FRIENDS[who].name+'!')},900)}
+  else paid()}
+function giveMissing(){if(state!=='missing')return;state='pay';idle=0;const v=price-inTill;layCoins(split(v));coinClink();drawSlots();say('Oops! Here you are.')}
+async function paid(){
+  const r=run;state='wait';bubble(false);served++;today+=price;mSave(m=>{m.coins=(m.coins||0)+price;m.earned=(m.earned||0)+price;m.sold=(m.sold||0)+1});
+  await wait(700);if(r!==run)return;sfx.good();say('Thank you!');const s=$('cust').firstElementChild;s.classList.add('wig');await wait(1300);if(r!==run)return;
+  cust(-330);await wait(800);if(r!==run)return;
+  served>=CUSTOMERS?openShop():nextCustomer()}
+
+// ---------- closing time: spend some, or save ----------
+function offers(){const b=M().bought||{},left=WARES.slice(1).filter(w=>!b[w.id]),o=[WARES[0]];if(left.length)o.push(left[0]);if(left.length>1)o.push(left[left.length-1]);return o}
+function jarSVG(n){ // up to 25 single coins; more than that are shown as five-coins with the rest on top
+  const fives=n>25||level()===2?Math.floor(n/5):0,list=[...Array(fives).fill(5),...Array(n-fives*5).fill(1)].slice(0,40);let h='';
+  list.forEach((v,i)=>{const s=list.length>25?26:33,per=list.length>25?6:5,r=Math.floor(i/per);h+=svg60(COIN[v],120+((i%per)-(per-1)/2)*(s+1)-s/2+(r%2)*5-2.5,196-r*(s*.86)-s/2,s)});
+  return`<path d="M46 60 Q24 72 24 98 V204 Q24 228 48 228 H192 Q216 228 216 204 V98 Q216 72 194 60Z" fill="rgba(255,255,255,.22)" stroke="#fff" stroke-width="6"/>${h}<rect x="50" y="34" width="140" height="28" rx="10" fill="#ffd8a8" stroke="#e8a45c" stroke-width="4"/><path d="M42 100 V180" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".55"/>`}
+$('save').innerHTML='<svg viewBox="0 0 120 80"><g transform="translate(0 4) scale(.3)">'+`<path d="M46 60 Q24 72 24 98 V204 Q24 228 48 228 H192 Q216 228 216 204 V98 Q216 72 194 60Z" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="12"/><circle cx="85" cy="180" r="34" fill="#ffd43b"/><circle cx="155" cy="180" r="34" fill="#ffd43b"/><circle cx="120" cy="120" r="34" fill="#ffd43b"/><rect x="50" y="30" width="140" height="32" rx="10" fill="#fff"/>`+'</g><path d="M78 42 H110 M97 28 L111 42 L97 56" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function drawShop(){
+  const c=M().coins||0,b=M().bought||{};$('jarBig').innerHTML=jarSVG(c);
+  // the price is a row of coin places: the ones you have are gold, the ones still missing are empty
+  $('cards').innerHTML=offers().map(w=>`<button class="card2${sel===w.id?' on':''}${c>=w.p?' can':''}" data-w="${w.id}">${svg60(w.svg(b.balloon||0))}<div class="price">${Array.from({length:w.p},(_,i)=>svg60(COIN[i<c?1:0])).join('')}</div><span class="buy"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`).join('')}
+async function openShop(){
+  const r=run;state='shop';sel='';drawShop();$('shop').hidden=false;sfx.good();const c=M().coins||0;idle=0;
+  say('The shop is closed. You earned '+coinsTxt(Math.min(today,15))+(today>15?' and more':'')+'!');await wait(3600);if(r===run&&state==='shop'&&!sel)say('Do you want to buy something, or save your coins?')}
+async function tapWare(id){
+  const w=WARES.find(w=>w.id===id),c=M().coins||0;idle=0;
+  if(sel!==id){sel=id;drawShop();sfx.pop();
+    if(c>=w.p)say(Cap(w.a)+(w.id==='lights'?' cost ':' costs ')+coinsTxt(w.p)+'. Tap again to buy it.');
+    else say(Cap(w.a)+(w.id==='lights'?' cost ':' costs ')+coinsTxt(w.p)+'. You need '+NUM[w.p-c]+' more!');return}
+  if(c<w.p){tone(300,.15,'sine',.07,250);say('You need '+NUM[w.p-c]+' more!');return}
+  const r=run;state='buying';const el=document.querySelector(`[data-w="${id}"]`),j=$('jarBig').getBoundingClientRect(),t=el.getBoundingClientRect(),step=w.p>8?260:420;
+  for(let i=1;i<=w.p;i++){mSaveCoin();$('jarBig').innerHTML=jarSVG(M().coins);const f=fly(COIN[1],j.left+j.width/2,j.top+j.height*.4,j.width*.16);await wait(16);go(f,t.left+t.width/2,t.top+t.height*.35,()=>coinClink());if(step>300)say(Cap(NUM[i])+(i===w.p?'!':'.'));await wait(step);if(r!==run)break}
+  mSave(m=>{m.bought[id]=(m.bought[id]||0)+1});if(r!==run)return;
+  await wait(450);sfx.good();sel='';burst(t.left+t.width/2,t.top+t.height/2,12);say('You bought '+w.a+'! Look for it on the island.');await wait(900);if(r!==run)return;state='shop';drawShop()}
+const mSaveCoin=()=>mSave(m=>{m.coins=Math.max(0,(m.coins||0)-1);m.spent=(m.spent||0)+1});
+async function closeDay(){
+  const r=run;state='wait';const c=M().coins||0;sfx.pop();say(c?'Good saving! Your coins are safe in the jar.':'A new day at the market!');addStars(1);mSave(m=>{m.days=(m.days||0)+1});
+  if(S.level==='auto'){S.daysAt=(S.daysAt||0)+1;if(S.daysAt>=3&&(S.autoIdx||0)<2){S.autoIdx=(S.autoIdx||0)+1;S.daysAt=0}save()}
+  await wait(c?2300:1500);if(r!==run)return;startDay()}
+function startDay(){run++;served=0;today=0;$('shop').hidden=true;document.querySelectorAll('.fly').forEach(f=>f.remove());hold=null;nextCustomer()}
+
+// ---------- layout and touch ----------
+function layout(){const W=innerWidth,sh=$('shelf').getBoundingClientRect(),top=Math.max(80,W<620?104:74),h=Math.min(sh.top-top-12,(W-12)*440/660);scene.style.height=h+'px';scene.style.width=h*660/440+'px';scene.style.top=(sh.top-h-8)+'px'}
+const toScreen=(x,y)=>{const r=scene.getBoundingClientRect();return[r.left+x*r.width/660,r.top+y*r.height/440]};
+const toScene=(x,y)=>{const r=scene.getBoundingClientRect();return[(x-r.left)*660/r.width,(y-r.top)*440/r.height]};
+function fly(s,x,y,w){const el=document.createElement('div');el.className='fly';el.style.setProperty('--w',w+'px');el.innerHTML=svg60(s);el.style.left=x+'px';el.style.top=y+'px';document.body.appendChild(el);return el}
+function go(el,x,y,then){el.classList.add('go');el.style.left=x+'px';el.style.top=y+'px';setTimeout(()=>{if(!el.isConnected)return;el.remove();then&&then()},370)}
+let hold=null;
+document.addEventListener('pointerdown',e=>{
+  if(!panel.hidden||e.target.closest('#gear,#backBtn'))return;
+  e.preventDefault();audio();
+  const size=Math.max(e.width||0,e.height||0),edge=e.clientY>innerHeight-24||e.clientX<innerWidth*.02||e.clientX>innerWidth*.98,palm=size>110||edge;
+  sparkle(e.clientX,e.clientY,palm);if(palm)return;
+  if(!primed){primed=true;if(state==='sell')askLine();return}
+  if(hold)return;
+  if(state==='shop'){const now=performance.now();if(now-lastTap<350)return;lastTap=now;const w=e.target.closest('[data-w]');if(w)return void tapWare(w.dataset.w);if(e.target.closest('#save'))closeDay();return}
+  if(state==='missing'){const [x,y]=toScene(e.clientX,e.clientY);if(x<300&&y<300||e.target.closest('#till')||e.target.closest('#bubble'))giveMissing();return}
+  if(e.target.closest('#bubble,#cust')&&state==='sell'){askLine();idle=0;return}
+  const g=e.target.closest('[data-g]'),c=e.target.closest('[data-c]'),r=scene.getBoundingClientRect();
+  if(g){if(state!=='sell'){sfx.pop();return}g.classList.add('held');hold={id:e.pointerId,k:g.dataset.g,src:g,el:fly(GOODS[g.dataset.g].svg,e.clientX,e.clientY-16,r.width*.13)}}
+  else if(c&&state==='pay'){const co=onTable.find(o=>String(o.i)===c.dataset.c);if(!co||co.gone)return;co.gone=true;drawCoins();hold={id:e.pointerId,c:co,el:fly(COIN[co.v],e.clientX,e.clientY-10,co.s*r.width/660)}}
+  else return;
+  hold.x=e.clientX;hold.y=e.clientY;hold.moved=false;tone(560,.05,'sine',.05);idle=0;
+},{passive:false});
+let lastTap=0;
+document.addEventListener('pointermove',e=>{if(!hold||e.pointerId!==hold.id)return;if(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>14)hold.moved=true;hold.el.style.left=e.clientX+'px';hold.el.style.top=(e.clientY-14)+'px'});
+function up(e){
+  if(!hold||e.pointerId!==hold.id)return;const h=hold;hold=null;const [x,y]=toScene(e.clientX,e.clientY),cancel=e.type==='pointercancel';
+  if(h.c){ // a coin: into the till from anywhere on its half, or by a tap
+    if(!cancel&&(!h.moved||(x>430&&y>110&&y<360)))go(h.el,...toScreen(...TILL),()=>coinIn(h.c));
+    else{const back=()=>{h.c.gone=false;drawCoins()};if(y>315&&y<430&&x>40&&x<620){h.c.x=x;h.c.y=Math.min(395,Math.max(340,y));h.el.remove();back()}else go(h.el,...toScreen(h.c.x,h.c.y),back)}
+    return}
+  const r=h.src.getBoundingClientRect(),home=()=>go(h.el,r.left+r.width/2,r.top+r.height/2,()=>h.src.classList.remove('held'));
+  if(cancel||(h.moved&&!(x>-20&&x<480&&y<350)))return home();
+  if(h.k===want){h.src.classList.remove('held');if(state!=='sell')return h.el.remove();state='wait';go(h.el,...toScreen(HAND[0]+50,HAND[1]-14),sold)}
+  else{tone(300,.16,'sine',.07,240);say('Not that one.');home();setTimeout(()=>{if(state==='sell')askLine()},1300)}}
+document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+setInterval(()=>{ // a nudge when nothing has happened for a while
+  if(document.hidden||!panel.hidden||hold)return;if(++idle<10)return;idle=0;
+  const wig=el=>{if(!el)return;el.classList.remove('wig');void el.getBoundingClientRect();el.classList.add('wig')};
+  if(state==='sell'){askLine();wig(document.querySelector(`[data-g="${want}"]`))}else if(state==='pay')say('Put the coins in the till!');else if(state==='missing')giveMissing();else if(state==='shop'){say('Do you want to buy something, or save your coins?');wig($('save'))}},1000);
+
+// ---------- parent panel ----------
+const lv=$('levels');lv.innerHTML=LEVELS.map(m=>`<button data-m="${m.id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
+function syncPanel(){lv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.level));$('voice').checked=S.voice;$('short').checked=S.short!==false}
+lv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.m;if(S.level==='auto')S.autoIdx=S.daysAt=0;save();syncPanel()});
+for(const k of['voice','short'])$(k).addEventListener('change',e=>{S[k]=e.target.checked;save()});
+$('close').addEventListener('click',()=>{panel.hidden=true;audio();startDay()});
+
+$('score').textContent=jar;
+addEventListener('resize',layout);layout();startDay();
+if(location.search.includes('test'))window.__market={get s(){return{state,who,want,price,inTill,short,served,today,sel,table:onTable.filter(c=>!c.gone).length}},M,S,mSave,WARES,GOODS,openShop,startDay,setShort(){price=Math.max(price,3);short=true;drawWant();drawSlots()}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../../sw.js',{scope:'../../',updateViaCache:'none'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
